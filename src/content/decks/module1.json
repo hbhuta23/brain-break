@@ -37,6 +37,11 @@
       "description": "Connects the ideas and extends them to a new situation or principle"
     }
   ],
+  "rooms": [
+    { "id": "room-memory", "title": "The Archive", "topics": ["memory"], "theme": "archive" },
+    { "id": "room-motivation", "title": "The Arcade", "topics": ["motivation", "reinforcement"], "theme": "arcade" },
+    { "id": "room-constructivism", "title": "The Workshop", "topics": ["constructivism"], "theme": "workshop" }
+  ],
   "topics": [
     {
       "id": "memory",

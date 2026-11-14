@@ -472,3 +472,10 @@
     grid-column: span 2;
   }
 }
+
+.howto-story {
+  margin: 0;
+  font-size: 1.05rem;
+  font-style: italic;
+  color: var(--cream);
+}

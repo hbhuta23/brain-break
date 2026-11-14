@@ -145,7 +145,7 @@ function How({ next }: { next: () => void }) {
         <figure>
           <EscapeRoomThumb />
           <figcaption>
-            <strong>Escape Room.</strong> Apply ideas to open the locks, then explain one to get out. <em>Coming soon.</em>
+            <strong>Escape Room.</strong> Apply ideas to open the locks, then explain one to get out.
           </figcaption>
         </figure>
       </div>

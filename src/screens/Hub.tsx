@@ -2,8 +2,8 @@ import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { EscapeRoomThumb, FruitSliceThumb, LaneRunnerThumb } from '../components/Thumbs';
 import { formatDay, isoToDay, relativeDay } from '../engine/clock';
-import { queueSummary } from '../engine/scheduler';
-import { activeDays, scheduleContext, todayPlan, useDeckIndex, useMastery } from '../lib/hooks';
+import { nextRoom, queueSummary } from '../engine/scheduler';
+import { activeDays, escapedRooms, scheduleContext, todayPlan, useDeckIndex, useMastery } from '../lib/hooks';
 import { useApp } from '../store/useApp';
 import './hub.css';
 
@@ -30,6 +30,8 @@ export function Hub() {
   const plan = todayPlan(events, deckId, today);
   // Recompute the queue whenever the log or the day changes.
   const queue = useMemo(() => (index ? queueSummary(scheduleContext(index)) : null), [index, events, today]);
+  const escaped = useMemo(() => escapedRooms(events, deckId), [events, deckId]);
+  const room = useMemo(() => (index ? nextRoom(scheduleContext(index), escaped) : undefined), [index, escaped, events, today]);
 
   if (!index || !queue) return null;
 
@@ -53,7 +55,17 @@ export function Hub() {
       next: plan.next === 'lane-runner',
       locked: false,
     },
-    { key: 'escape-room', n: 2, title: 'New room', game: 'Escape Room', art: <EscapeRoomThumb />, meta: 'Opens soon', done: false, next: false, locked: true },
+    {
+      key: 'escape-room',
+      n: 2,
+      title: room && escaped.has(room.id) ? 'Revisit a room' : 'New room',
+      game: 'Escape Room',
+      art: <EscapeRoomThumb />,
+      meta: plan.roomDone ? (index.deck.rooms.find((r) => r.id === plan.roomToday)?.title ?? 'Escaped') : (room?.title ?? 'No rooms'),
+      done: plan.roomDone,
+      next: plan.next === 'escape-room',
+      locked: false,
+    },
     {
       key: 'fruit-slice',
       n: 3,
@@ -127,7 +139,7 @@ export function Hub() {
             {plan.next ? (
               <>
                 <button className="btn green big" onClick={() => navigate(`/play/${plan.next}?mode=session`)}>
-                  {plan.next === 'lane-runner' ? 'Start warm-up' : 'Continue: Fruit Slice'}
+                  {plan.next === 'lane-runner' ? 'Start warm-up' : plan.next === 'escape-room' ? `Continue: ${room?.title ?? 'Escape Room'}` : 'Continue: Fruit Slice'}
                 </button>
                 <span className="muted">About 10–15 minutes</span>
               </>
@@ -137,6 +149,9 @@ export function Hub() {
                 <span className="muted">
                   Come back tomorrow: spacing it out is the whole point. Your misses are already scheduled.
                 </span>
+                <Link to="/recap" className="btn small ghost">
+                  See today's recap
+                </Link>
               </div>
             )}
           </div>
@@ -199,7 +214,7 @@ export function Hub() {
         <div className={`carts ${freePlay ? '' : 'carts-locked'}`}>
           <Cart title="Lane Runner" blurb="Quick recall at speed" art={<LaneRunnerThumb />} to="/play/lane-runner?mode=free" enabled={freePlay} />
           <Cart title="Fruit Slice" blurb="Tell look-alike ideas apart" art={<FruitSliceThumb />} to="/play/fruit-slice?mode=free" enabled={freePlay} />
-          <Cart title="Escape Room" blurb="Apply ideas to escape" art={<EscapeRoomThumb />} enabled={false} soon />
+          <Cart title="Escape Room" blurb={`Apply ideas to escape · ${escaped.size}/${index.deck.rooms.length} rooms escaped`} art={<EscapeRoomThumb />} to="/play/escape-room?mode=free" enabled={freePlay} />
         </div>
       </section>
     </div>

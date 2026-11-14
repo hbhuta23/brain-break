@@ -36,27 +36,42 @@ export function scheduleContext(index: DeckIndex): ScheduleContext {
   return { index, cards: p.cards, conceptMiss: p.conceptMiss, today: s.today(), nowTs: Date.now() };
 }
 
+export type SessionGame = 'lane-runner' | 'escape-room' | 'fruit-slice';
+
 export interface TodayPlan {
   runnerDone: boolean;
+  roomDone: boolean;
   sliceDone: boolean;
   allDone: boolean;
-  next: 'lane-runner' | 'fruit-slice' | null;
+  next: SessionGame | null;
+  /** The room escaped in today's break, if any. */
+  roomToday?: string;
 }
 
+function completed(events: LogEvent[], deckId: string | null): SessionEvent[] {
+  return events.filter((e): e is SessionEvent => e.type === 'session-end' && e.deckId === deckId && e.reason === 'complete');
+}
+
+/** Today's break runs in a fixed order: review, new room, mixed practice (Rosenshine). */
 export function todayPlan(events: LogEvent[], deckId: string | null, today: number): TodayPlan {
-  const done = (game: GameId) =>
-    events.some(
-      (e): e is SessionEvent =>
-        e.type === 'session-end' && e.deckId === deckId && e.day === today && e.game === game && e.mode === 'session' && e.reason === 'complete',
-    );
+  const todays = completed(events, deckId).filter((e) => e.day === today && e.mode === 'session');
+  const done = (game: GameId) => todays.some((e) => e.game === game);
   const runnerDone = done('lane-runner');
+  const roomDone = done('escape-room');
   const sliceDone = done('fruit-slice');
   return {
     runnerDone,
+    roomDone,
     sliceDone,
-    allDone: runnerDone && sliceDone,
-    next: !runnerDone ? 'lane-runner' : !sliceDone ? 'fruit-slice' : null,
+    allDone: runnerDone && roomDone && sliceDone,
+    next: !runnerDone ? 'lane-runner' : !roomDone ? 'escape-room' : !sliceDone ? 'fruit-slice' : null,
+    roomToday: todays.find((e) => e.game === 'escape-room')?.room,
   };
+}
+
+/** Rooms the learner has escaped at least once. */
+export function escapedRooms(events: LogEvent[], deckId: string | null): Set<string> {
+  return new Set(completed(events, deckId).flatMap((e) => (e.game === 'escape-room' && e.room ? [e.room] : [])));
 }
 
 /** Distinct days with at least one completed game, for the "days you came back" stat. */

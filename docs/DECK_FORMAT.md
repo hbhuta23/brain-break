@@ -42,6 +42,24 @@ Topics are the worlds on the mastery map. Concepts are listed inside them.
   ] }
 ```
 
+## Rooms (optional)
+
+Escape Rooms group topics. Leave `rooms` out and every topic gets its own
+room. Every topic must be in exactly one room.
+
+```json
+"rooms": [
+  { "id": "room-memory", "title": "The Archive", "topics": ["memory"], "theme": "archive" },
+  { "id": "room-motivation", "title": "The Arcade", "topics": ["motivation", "reinforcement"], "theme": "arcade" }
+]
+```
+
+`theme` is `archive`, `arcade` or `workshop` (the art). Each visit fills the
+room's locks from its topics: 1 code lock (`code-lock`), 2 scenario locks
+(`scenario-lock`), 1 ordering lock (`ordering-lock`) and the last door
+(`final-door`), picking the most urgent questions and a different concept for
+each lock when it can. A lock with no question in the deck is left out.
+
 ## Passages
 
 Short excerpts from the notes. Questions point at them by id, and they're
@@ -64,7 +82,7 @@ Every question has `id`, `concept`, `type`, `bloom` (`Remember`, `Understand`,
 |---|---|
 | `lane-runner` | Lane Runner gates |
 | `fruit-slice` | Fruit Slice (sort sets) |
-| `code-lock`, `scenario-lock`, `ordering-lock`, `final-door` | Escape Room (Milestone 2) |
+| `code-lock`, `scenario-lock`, `ordering-lock`, `final-door` | Escape Room locks and the last door |
 
 ### `recall` and `scenario`: multiple choice
 

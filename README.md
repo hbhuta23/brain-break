@@ -8,9 +8,14 @@ Fall 2026.
   Quick recall (Bloom: Remember).
 - **Fruit Slice**, a Fruit Ninja homage: slice examples of one concept and let
   the look-alikes fall. Telling concepts apart (Bloom: Understand).
-- **Escape Room**, a classic Flash "escape the room" homage: apply ideas to
-  open locks, then explain one to get out (Bloom: Apply/Analyze).
-  *In progress for Milestone 2.*
+- **Escape Room**, a classic Flash "escape the room" homage: four walls,
+  an inventory and padlocks. Code, scenario and ordering locks, a confidence
+  rating before each try, hints that unlock after a miss and fade with
+  mastery, and a last door where you explain an idea and score yourself on
+  SOLO (Bloom: Apply/Analyze). Three rooms: The Archive, The Arcade, The Workshop.
+
+Each day's break runs warm-up → room → mixed practice, then a **recap** with
+what's coming back, confidence vs. accuracy, and a reflection question.
 
 All art and sound is original: procedural canvas/SVG art and synthesized
 Web Audio. No accounts. Progress is saved in the browser.
@@ -34,12 +39,14 @@ src/
   content/       deck schema (zod), deck registry, decks/*.json
   engine/        pure TypeScript, unit-tested
     leitner.ts     5-box Leitner schedule (0/1/2/4/7 days), squeezed before the exam date
-    scheduler.ts   which cards each game gets (from each question's `games`); misses come back in a *different* game
+    scheduler.ts   which cards each game gets (from each question's `games`); misses come back in a *different* game;
+                   which questions fill each room's locks
     mastery.ts     criterion-referenced mastery: 3 correct, 2 days, 2 kinds, 1 apply-level
     events.ts      everything recorded for evaluation, plus CSV export
   store/         zustand + localStorage persistence
   games/         Phaser 4 scenes + a typed React<->Phaser bridge
-  screens/       onboarding, pretest, hub, mastery map, settings, game screen + results
+    escapeRoom/    React + SVG point-and-click rooms: layouts (rooms are data), art, locks, hints
+  screens/       onboarding, pretest, hub, mastery map, settings, game screen + results, recap
 docs/
   DECK_FORMAT.md   how to write a deck
   TIMELINE.md      revised week-by-week plan

@@ -102,6 +102,17 @@ const RawExplain = RawBase.extend({
 
 const RawQuestion = z.discriminatedUnion('type', [RawChoice, RawSort, RawOrder, RawExplain]);
 
+/** An Escape Room. Rooms group topics; the room's art theme is picked by the game. */
+export const ROOM_THEMES = ['archive', 'arcade', 'workshop'] as const;
+export type RoomTheme = (typeof ROOM_THEMES)[number];
+
+const RawRoom = z.object({
+  id,
+  title: text('room title'),
+  topics: z.array(id).min(1, 'a room needs at least one topic'),
+  theme: z.enum(ROOM_THEMES).optional(),
+});
+
 const SoloLevel = z.object({ level: text('SOLO level'), score: z.number(), description: text('SOLO description') });
 
 export const RawDeckSchema = z
@@ -115,6 +126,8 @@ export const RawDeckSchema = z
     /** True for development samples. The app shows a banner when set. */
     placeholder: z.boolean().optional(),
     soloRubric: z.array(SoloLevel).optional().default([]),
+    /** Escape Rooms. Leave out for one room per topic. */
+    rooms: z.array(RawRoom).optional(),
     topics: z.array(RawTopic).min(1),
     passages: z.array(RawPassage),
     questions: z.array(RawQuestion).min(1),
@@ -134,6 +147,21 @@ export const RawDeckSchema = z
     unique(conceptIds, 'concept', 'topics');
     unique(deck.passages.map((p) => p.id), 'passage', 'passages');
     unique(deck.questions.map((q) => q.id), 'question', 'questions');
+    if (deck.rooms) {
+      unique(deck.rooms.map((r) => r.id), 'room', 'rooms');
+      const topicIds = new Set(deck.topics.map((t) => t.id));
+      const roomed = new Set<string>();
+      deck.rooms.forEach((r, i) =>
+        r.topics.forEach((t, j) => {
+          if (!topicIds.has(t)) issue(`room "${r.id}" lists unknown topic "${t}"`, ['rooms', i, 'topics', j]);
+          if (roomed.has(t)) issue(`topic "${t}" is in more than one room`, ['rooms', i, 'topics', j]);
+          roomed.add(t);
+        }),
+      );
+      deck.topics.forEach((t, i) => {
+        if (!roomed.has(t.id)) issue(`topic "${t.id}" isn't in any room`, ['topics', i, 'id']);
+      });
+    }
 
     const concepts = new Set(conceptIds);
     const passages = new Set(deck.passages.map((p) => p.id));
@@ -215,6 +243,13 @@ export interface Topic {
   title: string;
 }
 
+export interface Room {
+  id: string;
+  title: string;
+  topics: string[];
+  theme: RoomTheme;
+}
+
 export interface Concept {
   id: string;
   topic: string;
@@ -243,6 +278,7 @@ export interface Deck {
   placeholder?: boolean;
   soloRubric: { level: string; score: number; description: string }[];
   topics: Topic[];
+  rooms: Room[];
   concepts: Concept[];
   sortSets: SortSet[];
   questions: Question[];
@@ -328,6 +364,9 @@ export function normalizeDeck(raw: RawDeck): Deck {
     placeholder: raw.placeholder,
     soloRubric: raw.soloRubric,
     topics: raw.topics.map((t) => ({ id: t.id, title: t.title })),
+    rooms: (raw.rooms ?? raw.topics.map((t): z.infer<typeof RawRoom> => ({ id: t.id, title: t.title, topics: [t.id] }))).map(
+      (r, i): Room => ({ id: r.id, title: r.title, topics: r.topics, theme: r.theme ?? ROOM_THEMES[i % ROOM_THEMES.length] }),
+    ),
     concepts,
     sortSets,
     questions,

@@ -61,6 +61,8 @@ export interface AppState {
     confidence?: number;
     speed?: number;
     misconception?: string;
+    solo?: number;
+    room?: string;
   }) => void;
   recordPretest: (sessionId: string, results: { q: Question; correct: boolean; response: string; rtMs: number; misconception?: string }[]) => void;
   logSession: (e: Omit<SessionEvent, 'ts' | 'day' | 'deckId'>) => void;
@@ -122,7 +124,7 @@ export const useApp = create<AppState>()(
           for (const [k, v] of Object.entries(patch)) get().logApp('setting-change', { [k]: v as number | boolean });
         },
 
-        recordAnswer: ({ q, game, sessionId, correct, response, rtMs, hintsUsed = 0, confidence, speed, misconception }) => {
+        recordAnswer: ({ q, game, sessionId, correct, response, rtMs, hintsUsed = 0, confidence, speed, misconception, solo, room }) => {
           const today = get().today();
           const nowTs = Date.now();
           const event: AnswerEvent = {
@@ -141,6 +143,8 @@ export const useApp = create<AppState>()(
             confidence,
             speed,
             misconception,
+            solo,
+            room,
           };
           set((s) => ({ events: [...s.events, event] }));
           if (game === 'practice') return;

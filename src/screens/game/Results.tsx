@@ -15,7 +15,11 @@ export interface RunResult {
   chosen: string;
   answer: string;
   explanation: string;
+  /** Escape Room: 1–4 confidence before answering. */
+  confidence?: number;
 }
+
+const GAME_NAMES = { 'lane-runner': 'Lane Runner', 'fruit-slice': 'Fruit Slice', 'escape-room': 'Escape Room' } as const;
 
 const STATE_LABEL: Record<MasteryState, string> = { new: 'New', practicing: 'Practicing', mastered: 'Mastered' };
 
@@ -29,12 +33,14 @@ export function Results({
   results,
   index,
   masteryBefore,
+  roomTitle,
 }: {
-  game: 'lane-runner' | 'fruit-slice';
+  game: 'lane-runner' | 'fruit-slice' | 'escape-room';
   mode: 'session' | 'free' | 'practice';
   results: RunResult[];
   index: DeckIndex;
   masteryBefore: Map<string, ConceptMastery>;
+  roomTitle?: string;
 }) {
   const navigate = useNavigate();
   const events = useApp((s) => s.events);
@@ -52,7 +58,7 @@ export function Results({
   const masteryAfter = useMemo(() => masteryByConcept(index.deck.concepts.map((c) => c.id), answersFor(events, deckId)), [index, events, deckId]);
   const touched = [...new Set(results.map((r) => r.concept))];
 
-  const headline = pct >= 80 ? 'Clean run!' : pct >= 50 ? 'Solid run' : 'Tough one';
+  const headline = game === 'escape-room' ? (pct >= 80 ? 'Clean escape!' : 'You got out') : pct >= 80 ? 'Clean run!' : pct >= 50 ? 'Solid run' : 'Tough one';
   const sub =
     pct >= 80
       ? "You're right around the sweet spot. Expect these to get harder as they space out."
@@ -69,7 +75,10 @@ export function Results({
   return (
     <div className="results page">
       <div className="results-head pop-in">
-        <span className="sticker">{game === 'lane-runner' ? 'Lane Runner' : 'Fruit Slice'}</span>
+        <span className="sticker">
+          {GAME_NAMES[game]}
+          {roomTitle ? ` · ${roomTitle}` : ''}
+        </span>
         <h1 className="display results-title">{headline}</h1>
         <p className="muted">{sub}</p>
       </div>
@@ -79,7 +88,7 @@ export function Results({
           <span className="tile-k">Accuracy</span>
           <span className="tile-v display">{pct}%</span>
           <span className="muted">
-            {correct} of {results.length} right
+            {correct} of {results.length} right{game === 'escape-room' ? ' first try' : ''}
           </span>
         </div>
         <div className="panel tile">
@@ -160,16 +169,21 @@ export function Results({
 
       <div className="row results-actions">
         {mode === 'session' && game === 'lane-runner' && (
+          <button className="btn green big" onClick={() => navigate('/play/escape-room?mode=session')}>
+            Next: Escape Room →
+          </button>
+        )}
+        {mode === 'session' && game === 'escape-room' && (
           <>
             <button className="btn green big" onClick={() => navigate('/play/fruit-slice?mode=session')}>
               Next: Fruit Slice →
             </button>
-            <span className="muted small-note">The Escape Room slots in between these two when it opens.</span>
+            <span className="muted small-note">Fruit Slice mixes this room's ideas with older ones.</span>
           </>
         )}
         {mode === 'session' && game === 'fruit-slice' && (
-          <button className="btn green big" onClick={() => navigate('/')}>
-            Finish today's break
+          <button className="btn green big" onClick={() => navigate('/recap')}>
+            Finish: today's recap →
           </button>
         )}
         {mode === 'free' && (

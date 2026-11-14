@@ -1,0 +1,94 @@
+.recap-title {
+  font-size: clamp(2rem, 6vw, 3rem);
+  margin-top: 0.6rem;
+}
+.recap-conf .results-h,
+.recap .results-h {
+  margin-bottom: 0.2rem;
+}
+.conf-chart {
+  display: grid;
+  gap: 0.55rem;
+}
+.conf-row {
+  display: grid;
+  grid-template-columns: 7rem 1fr 3.2rem 3rem;
+  align-items: center;
+  gap: 0.7rem;
+}
+.conf-label {
+  font-weight: 700;
+}
+.conf-track {
+  height: 16px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--rule) 55%, transparent);
+  overflow: hidden;
+}
+.conf-bar {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--blue);
+}
+.conf-val {
+  font-weight: 900;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.conf-n {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 520px) {
+  .conf-row {
+    grid-template-columns: 5.5rem 1fr 2.8rem;
+  }
+  .conf-n {
+    display: none;
+  }
+}
+.recap-callout {
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  border-radius: 12px;
+  border: 2px dashed var(--yellow);
+}
+.recap-surewrong {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.4rem;
+}
+.recap-q {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.recap-text {
+  width: 100%;
+  min-height: 6rem;
+  resize: vertical;
+  padding: 0.8rem;
+  border: 2.5px solid #000;
+  border-radius: 12px;
+  background: #11131b;
+  color: var(--text);
+  font: inherit;
+  line-height: 1.5;
+}
+.recap-saved {
+  margin: 0;
+  padding: 0.8rem 1rem;
+  border-left: 5px solid var(--green);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  white-space: pre-wrap;
+}
+.recap-saved cite {
+  display: block;
+  margin-top: 0.4rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}

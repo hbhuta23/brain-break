@@ -4,12 +4,13 @@ import { PhaserGame } from '../games/shared/PhaserGame';
 import { Bridge, type Feedback } from '../games/shared/bridge';
 import { LaneRunnerScene } from '../games/laneRunner/LaneRunnerScene';
 import { FruitSliceScene } from '../games/fruitSlice/FruitSliceScene';
+import { EscapeRoom, type LockResult } from '../games/escapeRoom/EscapeRoom';
 import { setSoundEnabled } from '../games/shared/sfx';
 import { FeedbackCard } from '../components/FeedbackCard';
 import { useApp } from '../store/useApp';
-import { answersFor, scheduleContext, useDeckIndex } from '../lib/hooks';
+import { answersFor, escapedRooms, scheduleContext, todayPlan, useDeckIndex } from '../lib/hooks';
 import { PRACTICE_ITEMS } from '../lib/practice';
-import { pickRunnerItems, pickSlicePlan, type RunnerItem, type SlicePlan } from '../engine/scheduler';
+import { nextRoom, pickRoomPlan, pickRunnerItems, pickSlicePlan, roomConcepts, type RoomPlan, type RunnerItem, type SlicePlan } from '../engine/scheduler';
 import { newSessionId } from '../engine/events';
 import { masteryByConcept, type ConceptMastery } from '../engine/mastery';
 import { RunnerHud } from './game/RunnerHud';
@@ -18,7 +19,7 @@ import { HowToPlay } from './game/HowToPlay';
 import { Results, type RunResult } from './game/Results';
 import './game/game.css';
 
-type GameKey = 'lane-runner' | 'fruit-slice';
+type GameKey = 'lane-runner' | 'fruit-slice' | 'escape-room';
 type Mode = 'session' | 'free' | 'practice';
 
 const RUNNER_LENGTH = 8;
@@ -34,7 +35,7 @@ interface Setup {
 
 export function GameScreen() {
   const { game: gameParam } = useParams();
-  const game: GameKey = gameParam === 'fruit-slice' ? 'fruit-slice' : 'lane-runner';
+  const game: GameKey = gameParam === 'fruit-slice' || gameParam === 'escape-room' ? gameParam : 'lane-runner';
   const [params] = useSearchParams();
   const mode = (params.get('mode') ?? 'free') as Mode;
   const navigate = useNavigate();
@@ -50,11 +51,13 @@ export function GameScreen() {
     if (!index && mode !== 'practice') return null;
     setSoundEnabled(settings.sound);
     const s = useApp.getState();
+    // In today's break, Fruit Slice mixes the room you just escaped with older concepts.
+    const roomToday = mode === 'session' && index ? index.deck.rooms.find((r) => r.id === todayPlan(s.events, s.deckId, s.today()).roomToday) : undefined;
     return {
       bridge: new Bridge({ ...settings }),
       sessionId: newSessionId(),
       runnerItems: mode === 'practice' ? PRACTICE_ITEMS : game === 'lane-runner' && index ? pickRunnerItems(scheduleContext(index), RUNNER_LENGTH) : [],
-      slicePlan: game === 'fruit-slice' && index ? pickSlicePlan(scheduleContext(index)) : null,
+      slicePlan: game === 'fruit-slice' && index ? pickSlicePlan(scheduleContext(index), 3, roomToday && roomConcepts(index, roomToday)) : null,
       masteryBefore: index ? masteryByConcept(index.deck.concepts.map((c) => c.id), answersFor(s.events, s.deckId)) : new Map(),
       startedAt: Date.now(),
     };
@@ -62,7 +65,27 @@ export function GameScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const [started, setStarted] = useState(mode === 'practice' || tutorialSeen);
+  // Escape Room: today's room, or the learner's pick in free play.
+  const [roomId, setRoomId] = useState<string | null>(() => {
+    if (game !== 'escape-room' || !index) return null;
+    const s = useApp.getState();
+    const asked = params.get('room');
+    if (asked && index.deck.rooms.some((r) => r.id === asked)) return asked;
+    return nextRoom(scheduleContext(index), escapedRooms(s.events, s.deckId))?.id ?? null;
+  });
+  const roomPlan = useMemo<RoomPlan | null>(() => {
+    const room = index?.deck.rooms.find((r) => r.id === roomId);
+    return room && index ? pickRoomPlan(scheduleContext(index), room) : null;
+  }, [index, roomId]);
+  const masteryNow = useMemo(
+    () => (index ? masteryByConcept(index.deck.concepts.map((c) => c.id), answersFor(useApp.getState().events, useApp.getState().deckId)) : new Map()),
+    // Hints fade by mastery at the start of the room.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [index, roomId],
+  );
+
+  // The room intro (its story) shows every time; the other games only the first time.
+  const [started, setStarted] = useState(mode === 'practice' || (tutorialSeen && game !== 'escape-room'));
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [results, setResults] = useState<RunResult[]>([]);
   const [ended, setEnded] = useState(false);
@@ -78,9 +101,10 @@ export function GameScreen() {
     if (!setup || !started) return;
     const { bridge, sessionId } = setup;
 
+    const room = roomPlan?.room.id;
     if (!loggedStart.current) {
       loggedStart.current = true;
-      logSession({ type: 'session-start', game: gameId, mode, sessionId });
+      logSession({ type: 'session-start', game: gameId, mode, sessionId, room });
     }
 
     const offs = [
@@ -127,6 +151,7 @@ export function GameScreen() {
           game: gameId,
           mode,
           sessionId,
+          room,
           reason,
           attempted: rs.length,
           correct: rs.filter((r) => r.correct).length,
@@ -157,6 +182,7 @@ export function GameScreen() {
           game: gameId,
           mode,
           sessionId: setup.sessionId,
+          room: roomPlan?.room.id,
           reason: 'quit',
           attempted: rs.length,
           correct: rs.filter((r) => r.correct).length,
@@ -169,6 +195,40 @@ export function GameScreen() {
 
   const quit = () => navigate(mode === 'practice' ? '/welcome?step=setup' : '/');
 
+  const onRoomAnswer = (r: LockResult) => {
+    if (!setup || !roomPlan) return;
+    const q = index?.question.get(r.lock.cardId);
+    if (q)
+      recordAnswer({
+        q,
+        game: 'escape-room',
+        sessionId: setup.sessionId,
+        correct: r.correct,
+        response: r.response,
+        rtMs: r.rtMs,
+        hintsUsed: r.hintsUsed,
+        confidence: r.confidence,
+        misconception: r.misconception,
+        solo: r.solo,
+        room: roomPlan.room.id,
+      });
+    const prompt = r.lock.question.type === 'mcq' ? r.lock.question.stem : r.lock.question.prompt;
+    setResults((rs) => [
+      ...rs,
+      {
+        cardId: r.lock.cardId,
+        concept: r.lock.concept,
+        conceptName: r.lock.conceptName,
+        prompt,
+        correct: r.correct,
+        chosen: r.chosenLabel,
+        answer: r.answerLabel,
+        explanation: r.lock.question.explanation,
+        confidence: r.confidence,
+      },
+    ]);
+  };
+
   if (!setup) {
     return (
       <div className="game-empty page">
@@ -180,7 +240,8 @@ export function GameScreen() {
     );
   }
 
-  const nothing = game === 'lane-runner' ? setup.runnerItems.length === 0 : !setup.slicePlan;
+  const nothing =
+    game === 'lane-runner' ? setup.runnerItems.length === 0 : game === 'fruit-slice' ? !setup.slicePlan : !roomPlan || roomPlan.locks.length === 0;
   if (nothing) {
     return (
       <div className="game-empty page stack">
@@ -208,12 +269,23 @@ export function GameScreen() {
   }
 
   if (ended && index) {
-    return <Results game={game} mode={mode} results={results} index={index} masteryBefore={setup.masteryBefore} />;
+    return <Results game={game} mode={mode} results={results} index={index} masteryBefore={setup.masteryBefore} roomTitle={roomPlan?.room.title} />;
   }
 
   return (
     <div className={`game-root game-${game} ${settings.reducedMotion ? 'reduce-motion' : ''}`}>
-      {started && (
+      {started && game === 'escape-room' && roomPlan && index && (
+        <EscapeRoom
+          plan={roomPlan}
+          mastery={masteryNow}
+          soloRubric={index.deck.soloRubric}
+          onAnswer={onRoomAnswer}
+          onLog={(type, detail) => logApp(type, detail)}
+          onEscape={() => setup.bridge.emit('end', { reason: 'complete' })}
+          onQuit={quit}
+        />
+      )}
+      {started && game !== 'escape-room' && (
         <PhaserGame
           scene={game === 'lane-runner' ? LaneRunnerScene : FruitSliceScene}
           data={game === 'lane-runner' ? { bridge: setup.bridge, items: setup.runnerItems, practice: mode === 'practice' } : { bridge: setup.bridge, plan: setup.slicePlan }}
@@ -227,6 +299,7 @@ export function GameScreen() {
       {!started && (
         <HowToPlay
           game={game}
+          rooms={game === 'escape-room' && index ? { list: index.deck.rooms, current: roomId, pick: mode === 'free' ? setRoomId : undefined } : undefined}
           onStart={() => {
             markTutorial(game);
             setStarted(true);

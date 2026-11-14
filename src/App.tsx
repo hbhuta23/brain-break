@@ -8,6 +8,7 @@ import { Hub } from './screens/Hub';
 import { MasteryMap } from './screens/MasteryMap';
 import { Onboarding } from './screens/Onboarding';
 import { Pretest } from './screens/Pretest';
+import { Recap } from './screens/Recap';
 import { Settings } from './screens/Settings';
 import { useApp } from './store/useApp';
 
@@ -70,6 +71,7 @@ export function App() {
             <Route path="/mastery" element={<MasteryMap />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/pretest" element={<Pretest />} />
+            <Route path="/recap" element={<Recap />} />
           </Route>
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -40,6 +40,10 @@ export interface AnswerEvent extends EventBase {
   speed?: number;
   /** The misconception the learner showed, if they chose a written distractor. */
   misconception?: string;
+  /** Escape Room final door: the learner's SOLO self-score (0–4). */
+  solo?: number;
+  /** Escape Room: which room the lock was in. */
+  room?: string;
 }
 
 export interface SessionEvent extends EventBase {
@@ -53,10 +57,22 @@ export interface SessionEvent extends EventBase {
   durationMs?: number;
   /** For session-end: ended by finishing or by quitting early. */
   reason?: 'complete' | 'quit' | 'out-of-lives';
+  /** Escape Room: which room. */
+  room?: string;
 }
 
 export interface AppEvent extends EventBase {
-  type: 'onboarding-complete' | 'pretest-complete' | 'day-skip' | 'setting-change' | 'feedback-viewed' | 'hint';
+  type:
+    | 'onboarding-complete'
+    | 'pretest-complete'
+    | 'day-skip'
+    | 'setting-change'
+    | 'feedback-viewed'
+    | 'hint'
+    /** A retry on an Escape Room lock after the first (scored) attempt. */
+    | 'lock-attempt'
+    /** Session recap: the learner's written reflection. */
+    | 'reflection';
   detail?: Record<string, string | number | boolean | null>;
 }
 
@@ -68,7 +84,7 @@ export function newSessionId(): string {
 
 const CSV_COLUMNS = [
   'ts', 'iso', 'day', 'deckId', 'sessionId', 'type', 'game', 'cardId', 'concept', 'kind', 'bloom',
-  'correct', 'response', 'rtMs', 'hintsUsed', 'confidence', 'speed', 'misconception',
+  'correct', 'response', 'rtMs', 'hintsUsed', 'confidence', 'speed', 'misconception', 'solo', 'room',
   'attempted', 'durationMs', 'reason', 'mode', 'detail',
 ] as const;
 
