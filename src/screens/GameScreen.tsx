@@ -210,6 +210,7 @@ export function GameScreen() {
         confidence: r.confidence,
         misconception: r.misconception,
         solo: r.solo,
+        keyIdeas: r.keyIdeas,
         room: roomPlan.room.id,
       });
     const prompt = r.lock.question.type === 'mcq' ? r.lock.question.stem : r.lock.question.prompt;
@@ -256,7 +257,7 @@ export function GameScreen() {
 
   if (ended && mode === 'practice') {
     return (
-      <div className={`game-root game-${game}`}>
+      <main className={`game-root game-${game}`}>
         <div className="practice-done pop-in panel">
           <h1 className="display">You've got it!</h1>
           <p>That's the whole idea: every move you make is an answer. Wrong gates stop and explain why.</p>
@@ -264,7 +265,7 @@ export function GameScreen() {
             Continue
           </button>
         </div>
-      </div>
+      </main>
     );
   }
 
@@ -273,7 +274,7 @@ export function GameScreen() {
   }
 
   return (
-    <div className={`game-root game-${game} ${settings.reducedMotion ? 'reduce-motion' : ''}`}>
+    <main className={`game-root game-${game} ${settings.reducedMotion ? 'reduce-motion' : ''}`}>
       {started && game === 'escape-room' && roomPlan && index && (
         <EscapeRoom
           plan={roomPlan}
@@ -317,6 +318,6 @@ export function GameScreen() {
           }}
         />
       )}
-    </div>
+    </main>
   );
 }

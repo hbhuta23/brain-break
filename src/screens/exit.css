@@ -1,0 +1,61 @@
+.exit-title {
+  font-size: clamp(2.4rem, 7vw, 3.6rem);
+  margin-top: 0.6rem;
+}
+.exit-title small {
+  font-size: 0.5em;
+  color: var(--muted);
+}
+.exit-rules {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.55rem;
+}
+.exit-progress {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 0.8rem;
+}
+.exit-caveat {
+  margin: -0.4rem 0 0;
+  font-size: 0.85rem;
+}
+.exit-solo-v {
+  letter-spacing: 0.05em;
+}
+.exit-row {
+  grid-template-columns: 13rem 1fr 3.2rem 3rem;
+}
+@media (max-width: 640px) {
+  .exit-row {
+    grid-template-columns: 1fr 3rem;
+  }
+  .exit-row .conf-track {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+}
+.exit-review {
+  margin: 0.8rem 0 0;
+  padding-left: 1.4rem;
+  display: grid;
+  gap: 1rem;
+}
+.exit-review li.no::marker {
+  color: var(--red);
+}
+.exit-review li.ok::marker {
+  color: var(--green);
+}
+.exit-review p {
+  margin: 0.2rem 0;
+}
+.hits .exit-review li {
+  display: list-item;
+  font-size: 1rem;
+}
+.hits .exit-review li .muted {
+  white-space: normal;
+}

@@ -69,6 +69,32 @@ export function todayPlan(events: LogEvent[], deckId: string | null, today: numb
   };
 }
 
+/** Days with at least one completed game from today's break: what "a session" means for the Exit Run. */
+export function sessionDays(events: LogEvent[], deckId: string | null): number {
+  return new Set(completed(events, deckId).filter((e) => e.mode === 'session').map((e) => e.day)).size;
+}
+
+export const EXIT_AFTER_SESSIONS = 4;
+
+export interface ExitStatus {
+  unlocked: boolean;
+  done: boolean;
+  sessions: number;
+  /** Why it's open: enough sessions, the quiz is near, or the demo switch. */
+  reason?: 'sessions' | 'quiz' | 'demo';
+}
+
+/**
+ * The Exit Run opens after about four sessions (the proposal's week of
+ * practice) or from the day before the quiz, whichever comes first.
+ */
+export function exitStatus(events: LogEvent[], deckId: string | null, today: number, examDay: number | null, demo: boolean): ExitStatus {
+  const sessions = sessionDays(events, deckId);
+  const done = events.some((e) => e.type === 'exit-complete' && e.deckId === deckId);
+  const reason = sessions >= EXIT_AFTER_SESSIONS ? 'sessions' : examDay != null && today >= examDay - 1 ? 'quiz' : demo ? 'demo' : undefined;
+  return { unlocked: !!reason, done, sessions, reason };
+}
+
 /** Rooms the learner has escaped at least once. */
 export function escapedRooms(events: LogEvent[], deckId: string | null): Set<string> {
   return new Set(completed(events, deckId).flatMap((e) => (e.game === 'escape-room' && e.room ? [e.room] : [])));

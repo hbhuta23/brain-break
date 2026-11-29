@@ -321,3 +321,24 @@ a.cart:hover {
     align-items: flex-start;
   }
 }
+
+.hub-exit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+.hub-exit h2 {
+  font-size: 1.3rem;
+  margin-bottom: 0.2rem;
+}
+.hub-exit p {
+  margin: 0;
+  max-width: 62ch;
+}
+.hub-exit.ready {
+  border-color: var(--green);
+  box-shadow: 0 0 0 2.5px #000, 0 0 24px rgba(68, 208, 123, 0.25);
+}

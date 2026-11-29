@@ -293,3 +293,9 @@
     grid-template-columns: 1fr;
   }
 }
+
+.ob-h1 {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}

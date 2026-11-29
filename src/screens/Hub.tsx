@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import { EscapeRoomThumb, FruitSliceThumb, LaneRunnerThumb } from '../components/Thumbs';
 import { formatDay, isoToDay, relativeDay } from '../engine/clock';
 import { nextRoom, queueSummary } from '../engine/scheduler';
-import { activeDays, escapedRooms, scheduleContext, todayPlan, useDeckIndex, useMastery } from '../lib/hooks';
+import { EXIT_AFTER_SESSIONS, activeDays, escapedRooms, exitStatus, scheduleContext, todayPlan, useDeckIndex, useMastery } from '../lib/hooks';
 import { useApp } from '../store/useApp';
 import './hub.css';
 
@@ -24,6 +24,7 @@ export function Hub() {
   const examDate = useApp((s) => s.examDate);
   const startDay = useApp((s) => s.startDay) ?? today;
   const freePlayUnlocked = useApp((s) => s.freePlayUnlocked);
+  const exitDemo = useApp((s) => s.exitUnlocked);
   const pretestDone = useApp((s) => !!s.deckProgress().pretest);
   const mastery = useMastery(index);
 
@@ -199,6 +200,28 @@ export function Hub() {
           </ul>
         </div>
       </section>
+
+      {index.deck.questions.some((q) => q.games.includes('exit-run')) &&
+        (() => {
+          const exit = exitStatus(events, deckId, today, examDay, exitDemo);
+          return (
+            <section className={`panel hub-exit ${exit.unlocked && !exit.done ? 'ready' : ''}`}>
+              <div>
+                <h2 className="display">Exit Run</h2>
+                <p className="muted">
+                  {exit.done
+                    ? 'Done. Your results and shareable grid are saved.'
+                    : exit.unlocked
+                      ? 'Ready: 15 questions you’ve never seen and two short explanations. No timer, one try.'
+                      : `The final check, on questions you've never seen. Opens after ${EXIT_AFTER_SESSIONS} sessions (${Math.min(exit.sessions, EXIT_AFTER_SESSIONS)}/${EXIT_AFTER_SESSIONS} so far)${examDay != null ? ' or the day before your quiz' : ''}.`}
+                </p>
+              </div>
+              <Link to="/exit" className={`btn ${exit.done ? 'ghost' : exit.unlocked ? 'green' : 'ghost'}`}>
+                {exit.done ? 'See results' : exit.unlocked ? 'Start the Exit Run' : '🔒 Locked'}
+              </Link>
+            </section>
+          );
+        })()}
 
       <section className="arcade">
         <div className="row">

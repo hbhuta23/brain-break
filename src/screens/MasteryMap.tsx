@@ -125,7 +125,6 @@ function Node({ label, m, x, y, active, onClick }: { label: string; m: ConceptMa
       className={`node n-${m.state} ${active ? 'active' : ''}`}
       style={{ left: `${x}%`, top: y }}
       onClick={onClick}
-      aria-label={`${label}: ${m.state}`}
       aria-pressed={active}
     >
       <svg viewBox="0 0 64 64" className="node-ring" aria-hidden="true">
@@ -140,8 +139,16 @@ function Node({ label, m, x, y, active, onClick }: { label: string; m: ConceptMa
           </text>
         )}
       </svg>
-      {m.shaky && <span className="node-shaky">!</span>}
+      {m.shaky && (
+        <span className="node-shaky" aria-hidden="true">
+          !
+        </span>
+      )}
       <span className="node-label">{label}</span>
+      <span className="sr-only">
+        , {m.state}
+        {m.shaky ? ', last answer was a miss' : ''}
+      </span>
     </button>
   );
 }

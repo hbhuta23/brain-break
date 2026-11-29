@@ -154,7 +154,7 @@ h3 {
 .btn.red {
   --c: var(--red);
   --c-dk: var(--red-dk);
-  --fg: #fff;
+  --fg: #111;
 }
 .btn.ghost {
   --c: var(--panel-2);

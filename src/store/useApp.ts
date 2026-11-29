@@ -39,6 +39,10 @@ export interface AppState {
   startDay: number | null;
   /** Demo setting: open free play before the first week is over. */
   freePlayUnlocked: boolean;
+  /** Demo setting: open the Exit Run before 4 sessions or the quiz. */
+  exitUnlocked: boolean;
+  /** Random id so exports from one learner can be linked in a study. Not tied to any identity. */
+  learnerId: string;
 
   // derived helpers
   today: () => number;
@@ -62,6 +66,7 @@ export interface AppState {
     speed?: number;
     misconception?: string;
     solo?: number;
+    keyIdeas?: number;
     room?: string;
   }) => void;
   recordPretest: (sessionId: string, results: { q: Question; correct: boolean; response: string; rtMs: number; misconception?: string }[]) => void;
@@ -69,12 +74,15 @@ export interface AppState {
   logApp: (type: AppEvent['type'], detail?: AppEvent['detail']) => void;
   markTutorial: (id: string) => void;
   setFreePlayUnlocked: (on: boolean) => void;
+  setExitUnlocked: (on: boolean) => void;
   skipDay: () => void;
   resetDemoClock: () => void;
   resetAll: () => void;
 }
 
 const emptyProgress = (): DeckProgress => ({ cards: {}, conceptMiss: {} });
+/** Shared fallback, so selectors reading progress for a fresh deck get a stable object (a new one each time re-renders forever). */
+const NO_PROGRESS: DeckProgress = Object.freeze({ cards: Object.freeze({}), conceptMiss: Object.freeze({}) }) as DeckProgress;
 
 const defaultSettings = (): Settings => ({
   textScale: 1,
@@ -94,6 +102,8 @@ const initial = () => ({
   seenTutorials: [] as string[],
   startDay: null as number | null,
   freePlayUnlocked: false,
+  exitUnlocked: false,
+  learnerId: 'L-' + Math.random().toString(36).slice(2, 8).toUpperCase(),
 });
 
 export const useApp = create<AppState>()(
@@ -111,7 +121,7 @@ export const useApp = create<AppState>()(
 
         today: () => todayFn(get().dayOffset),
         examDay: () => (get().examDate ? isoToDay(get().examDate!) : null),
-        deckProgress: () => get().progress[get().deckId ?? ''] ?? emptyProgress(),
+        deckProgress: () => get().progress[get().deckId ?? ''] ?? NO_PROGRESS,
 
         completeOnboarding: (deckId, examDate) => {
           set({ onboarded: true, deckId, examDate, startDay: get().today() });
@@ -124,7 +134,7 @@ export const useApp = create<AppState>()(
           for (const [k, v] of Object.entries(patch)) get().logApp('setting-change', { [k]: v as number | boolean });
         },
 
-        recordAnswer: ({ q, game, sessionId, correct, response, rtMs, hintsUsed = 0, confidence, speed, misconception, solo, room }) => {
+        recordAnswer: ({ q, game, sessionId, correct, response, rtMs, hintsUsed = 0, confidence, speed, misconception, solo, keyIdeas, room }) => {
           const today = get().today();
           const nowTs = Date.now();
           const event: AnswerEvent = {
@@ -144,10 +154,12 @@ export const useApp = create<AppState>()(
             speed,
             misconception,
             solo,
+            keyIdeas,
             room,
           };
           set((s) => ({ events: [...s.events, event] }));
-          if (game === 'practice') return;
+          // Practice rounds don't count, and the Exit Run is a one-time summative check: neither touches the schedule.
+          if (game === 'practice' || game === 'exit-run') return;
 
           withProgress((p) => {
             const conceptMiss = { ...p.conceptMiss };
@@ -201,6 +213,7 @@ export const useApp = create<AppState>()(
         logSession: (e) => set((s) => ({ events: [...s.events, { ...base(), ...e } as SessionEvent] })),
         logApp: (type, detail) => set((s) => ({ events: [...s.events, { ...base(), sessionId: 'app', type, detail }] })),
         setFreePlayUnlocked: (freePlayUnlocked) => set({ freePlayUnlocked }),
+        setExitUnlocked: (exitUnlocked) => set({ exitUnlocked }),
         markTutorial: (id) => set((s) => ({ seenTutorials: s.seenTutorials.includes(id) ? s.seenTutorials : [...s.seenTutorials, id] })),
 
         skipDay: () => {
@@ -226,6 +239,8 @@ export const useApp = create<AppState>()(
         seenTutorials: s.seenTutorials,
         startDay: s.startDay,
         freePlayUnlocked: s.freePlayUnlocked,
+        exitUnlocked: s.exitUnlocked,
+        learnerId: s.learnerId,
       }),
     },
   ),

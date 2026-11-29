@@ -14,8 +14,9 @@ export function Layout() {
   return (
     <div className="shell">
       <header className="topbar">
-        <Link to="/" className="topbar-logo" aria-label="Brain Break home">
+        <Link to="/" className="topbar-logo">
           <Logo />
+          <span className="sr-only"> home</span>
         </Link>
         <nav className="topnav" aria-label="Main">
           <NavLink to="/" end>

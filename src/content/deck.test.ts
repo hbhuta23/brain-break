@@ -33,6 +33,23 @@ describe.each(files)('deck %s', (file) => {
     expect(runnerEligible(indexDeck(deck)).length).toBeGreaterThanOrEqual(6);
   });
 
+  it('holds Exit Run questions out of play', () => {
+    if (!deck) return;
+    const exit = deck.questions.filter((q) => q.games.includes('exit-run'));
+    expect(exit.every((q) => q.games.length === 1 && !q.pretest)).toBe(true);
+  });
+
+  // Warnings, not failures: the deck author still has these to do.
+  it('reports Exit Run size and questions still marked draft', async ({ annotate }) => {
+    if (!deck) return;
+    const exit = deck.questions.filter((q) => q.games.includes('exit-run'));
+    const mc = exit.filter((q) => q.type === 'mcq').length;
+    const written = exit.filter((q) => q.type === 'explain').length;
+    if (exit.length && (mc !== 15 || written !== 2)) await annotate(`Exit Run has ${mc} multiple choice + ${written} written (plan: 15 + 2)`, 'warning');
+    const drafts = deck.questions.filter((q) => q.draft).map((q) => q.id);
+    if (drafts.length) await annotate(`${drafts.length} question(s) still marked "draft": ${drafts.join(', ')}`, 'warning');
+  });
+
   // A warning, not a failure: these concepts can never reach "mastered" until they get an apply-level question.
   it('reports concepts that can never be mastered (no apply-level question)', async ({ annotate }) => {
     if (!deck) return;

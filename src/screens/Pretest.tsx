@@ -40,7 +40,7 @@ export function Pretest() {
 
   const questions = useMemo(() => {
     if (!index) return [];
-    const mcqs = index.deck.questions.filter((q): q is Mcq => q.type === 'mcq');
+    const mcqs = index.deck.questions.filter((q): q is Mcq => q.type === 'mcq' && !q.games.includes('exit-run'));
     const flagged = mcqs.filter((q) => q.pretest);
     return (flagged.length ? flagged : mcqs).slice(0, 10).map((q) => ({
       q,
@@ -93,8 +93,9 @@ export function Pretest() {
   return (
     <div className="pt page">
       <div className="pt-head">
+        <h1 className="sr-only">Pretest</h1>
         <span className="sticker">Pretest · not graded</span>
-        <div className="pt-bar" aria-label={`Question ${i + 1} of ${questions.length}`}>
+        <div className="pt-bar" role="progressbar" aria-valuemin={0} aria-valuemax={questions.length} aria-valuenow={i} aria-label={`Question ${i + 1} of ${questions.length}`}>
           <span style={{ width: `${(i / questions.length) * 100}%` }} />
         </div>
         <span className="pt-count display">

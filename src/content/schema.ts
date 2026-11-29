@@ -13,7 +13,7 @@ export type Bloom = (typeof BLOOM_LEVELS)[number];
 /** Bloom levels that count as "applying" a concept for the mastery rule. */
 export const APPLY_OR_ABOVE: ReadonlySet<Bloom> = new Set(['apply', 'analyze', 'evaluate', 'create']);
 
-export const GAME_SLOTS = ['lane-runner', 'code-lock', 'scenario-lock', 'fruit-slice', 'ordering-lock', 'final-door'] as const;
+export const GAME_SLOTS = ['lane-runner', 'code-lock', 'scenario-lock', 'fruit-slice', 'ordering-lock', 'final-door', 'exit-run'] as const;
 export type GameSlot = (typeof GAME_SLOTS)[number];
 
 // ------------------------------------------------------------------ raw (authoring) format
@@ -65,6 +65,8 @@ const RawBase = z.object({
   bloom,
   games: z.array(z.enum(GAME_SLOTS)).min(1, 'list at least one game this question is for'),
   pretest: z.boolean().optional().default(false),
+  /** Written but not yet reviewed by the deck author. The validator lists these. */
+  draft: z.boolean().optional(),
   passage: id,
   prompt: text('prompt'),
   explanation: text('explanation'),
@@ -172,6 +174,12 @@ export const RawDeckSchema = z
         const texts = [q.answer, ...q.distractors.map((d) => d.text)].map((t) => t.trim().toLowerCase());
         if (new Set(texts).size !== texts.length) issue(`question "${q.id}" has a distractor identical to the answer or another distractor`, ['questions', i]);
       }
+      if (q.games.includes('exit-run')) {
+        // The Exit Run measures transfer, so its questions must never show up during play (or in the pretest).
+        if (q.games.length > 1) issue(`exit-run question "${q.id}" is also tagged for ${q.games.filter((g) => g !== 'exit-run').join(', ')}; Exit Run questions must be held out of play`, ['questions', i, 'games']);
+        if (q.pretest) issue(`exit-run question "${q.id}" can't also be a pretest question`, ['questions', i, 'pretest']);
+        if (q.type === 'sort' || q.type === 'order') issue(`exit-run question "${q.id}" must be recall, scenario or explain`, ['questions', i, 'type']);
+      }
       if (q.type === 'sort') {
         const hits = q.items.filter((it) => it.match).length;
         if (hits < 1 || hits === q.items.length) issue(`sort "${q.id}" needs both items to slice and items to let fall`, ['questions', i, 'items']);
@@ -202,6 +210,7 @@ interface Base {
   bloom: Bloom;
   games: GameSlot[];
   pretest: boolean;
+  draft?: boolean;
   source: Source;
   explanation: string;
 }
@@ -318,6 +327,7 @@ export function normalizeDeck(raw: RawDeck): Deck {
       bloom: q.bloom,
       games: q.games,
       pretest: q.pretest,
+      draft: q.draft,
       source: sourceOf(q.passage),
       explanation: q.explanation,
     };

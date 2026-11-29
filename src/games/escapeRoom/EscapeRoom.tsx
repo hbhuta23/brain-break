@@ -32,6 +32,7 @@ export interface LockResult {
   confidence?: number;
   misconception?: string;
   solo?: number;
+  keyIdeas?: number;
   /** For the results list. */
   chosenLabel: string;
   answerLabel: string;
@@ -276,6 +277,7 @@ export function EscapeRoom({ plan, mastery, soloRubric, onAnswer, onLog, onEscap
       rtMs,
       hintsUsed: 0,
       solo,
+      keyIdeas: ideas,
       chosenLabel: `Self-scored ${level.replace('-', ' ')} (${ideas} of ${doorLock.question.keyIdeas.length} key ideas)`,
       answerLabel: doorLock.question.modelAnswer,
     });
@@ -380,7 +382,7 @@ export function EscapeRoom({ plan, mastery, soloRubric, onAnswer, onLog, onEscap
         <span className="er-wallname">
           {wall + 1}/4 · {current.name}
         </span>
-        <div className="er-inv" aria-label="Inventory">
+        <div className="er-inv" role="group" aria-label="Inventory">
           {Array.from({ length: 4 }, (_, i) => {
             const it = inventory[i];
             return (

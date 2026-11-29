@@ -7,7 +7,7 @@
  * a missed card always comes back *later*, usually in a different game.
  */
 
-export type GameId = 'lane-runner' | 'fruit-slice' | 'escape-room' | 'pretest' | 'practice';
+export type GameId = 'lane-runner' | 'fruit-slice' | 'escape-room' | 'pretest' | 'practice' | 'exit-run';
 
 export const BOX_COUNT = 5;
 /** Days until a card in each box is due again. Index 0 = box 1. */

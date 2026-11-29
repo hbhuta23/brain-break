@@ -6,6 +6,9 @@ import type { AnswerEvent, AppEvent } from '../engine/events';
 import { CONFIDENCE } from '../games/escapeRoom/LockPanel';
 import { answersFor, useDeckIndex } from '../lib/hooks';
 import { useApp } from '../store/useApp';
+import { ShareCard } from '../components/ShareCard';
+import { masteryByConcept } from '../engine/mastery';
+import { dayGrid } from '../lib/share';
 import './game/game.css';
 import './recap.css';
 
@@ -213,6 +216,18 @@ export function Recap() {
           </>
         )}
       </section>
+
+      {todays.length > 0 && (
+        <ShareCard
+          kind="day"
+          text={dayGrid({
+            day: new Set(all.filter((a) => a.day <= today).map((a) => a.day)).size,
+            todays,
+            mastered: [...masteryByConcept(index.deck.concepts.map((c) => c.id), all).values()].filter((m) => m.state === 'mastered').length,
+            concepts: index.deck.concepts.length,
+          })}
+        />
+      )}
 
       <div className="row">
         <Link to="/" className="btn big">

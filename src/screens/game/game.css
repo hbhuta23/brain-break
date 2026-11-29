@@ -421,7 +421,7 @@
   font-weight: 700;
 }
 .s-new {
-  color: var(--dim);
+  color: var(--muted);
 }
 .s-practicing {
   color: var(--yellow);

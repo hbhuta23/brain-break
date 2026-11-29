@@ -83,6 +83,10 @@ Every question has `id`, `concept`, `type`, `bloom` (`Remember`, `Understand`,
 | `lane-runner` | Lane Runner gates |
 | `fruit-slice` | Fruit Slice (sort sets) |
 | `code-lock`, `scenario-lock`, `ordering-lock`, `final-door` | Escape Room locks and the last door |
+| `exit-run` | The Exit Run only. These questions are held out of every game and the pretest. Use `recall`, `scenario` or `explain`. The plan is 15 multiple choice + 2 explain. |
+
+Add `"draft": true` to a question you haven't reviewed yet. `npm run
+validate-deck` lists every draft so none slip through.
 
 ### `recall` and `scenario`: multiple choice
 

@@ -27,7 +27,7 @@ export function Logo({ size = 'md' }: { size?: 'md' | 'xl' }) {
     <span className={`logo logo-${size}`}>
       <BrainMark size={size === 'xl' ? 128 : 38} />
       <span className="logo-words display">
-        <span className="logo-brain">Brain</span>
+        <span className="logo-brain">Brain</span>{' '}
         <span className="logo-break">Break</span>
       </span>
     </span>

@@ -1,0 +1,31 @@
+.share {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1rem 1.5rem;
+  align-items: center;
+}
+.share > .row {
+  grid-column: 1 / -1;
+}
+.share-h {
+  font-size: 1.3rem;
+  margin-bottom: 0.25rem;
+}
+.share-grid {
+  margin: 0;
+  padding: 0.8rem 1rem;
+  border: 2.5px solid #000;
+  border-radius: 12px;
+  background: #11131b;
+  font-family: var(--body);
+  font-size: 1rem;
+  line-height: 1.45;
+  white-space: pre;
+  overflow-x: auto;
+  user-select: all;
+}
+@media (max-width: 640px) {
+  .share {
+    grid-template-columns: 1fr;
+  }
+}

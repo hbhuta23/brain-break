@@ -26,8 +26,8 @@ export function Onboarding() {
   const i = STEPS.indexOf(step);
 
   return (
-    <div className="ob">
-      <div className="ob-progress" aria-label={`Step ${i + 1} of ${STEPS.length}`}>
+    <main className="ob">
+      <div className="ob-progress" role="progressbar" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={i + 1} aria-label="Setup steps">
         {STEPS.map((s, j) => (
           <span key={s} className={j <= i ? 'on' : ''} />
         ))}
@@ -39,14 +39,16 @@ export function Onboarding() {
         {step === 'tracking' && <Tracking next={() => go('setup')} />}
         {step === 'setup' && <Setup />}
       </div>
-    </div>
+    </main>
   );
 }
 
 function Hello({ next }: { next: () => void }) {
   return (
     <section className="ob-hello pop-in">
-      <Logo size="xl" />
+      <h1 className="ob-h1">
+        <Logo size="xl" />
+      </h1>
       <p className="ob-tag">
         Remember computer lab, racing through your work to get to the games?
         <br />

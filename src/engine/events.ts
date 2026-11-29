@@ -40,8 +40,10 @@ export interface AnswerEvent extends EventBase {
   speed?: number;
   /** The misconception the learner showed, if they chose a written distractor. */
   misconception?: string;
-  /** Escape Room final door: the learner's SOLO self-score (0–4). */
+  /** Written answers (last door, Exit Run): the learner's SOLO self-score (0–4). */
   solo?: number;
+  /** Written answers: how many of the model answer's key ideas the learner ticked. */
+  keyIdeas?: number;
   /** Escape Room: which room the lock was in. */
   room?: string;
 }
@@ -72,7 +74,11 @@ export interface AppEvent extends EventBase {
     /** A retry on an Escape Room lock after the first (scored) attempt. */
     | 'lock-attempt'
     /** Session recap: the learner's written reflection. */
-    | 'reflection';
+    | 'reflection'
+    /** Exit Run finished: scores in `detail`. */
+    | 'exit-complete'
+    /** The learner copied or shared a results grid. */
+    | 'share';
   detail?: Record<string, string | number | boolean | null>;
 }
 
@@ -84,7 +90,7 @@ export function newSessionId(): string {
 
 const CSV_COLUMNS = [
   'ts', 'iso', 'day', 'deckId', 'sessionId', 'type', 'game', 'cardId', 'concept', 'kind', 'bloom',
-  'correct', 'response', 'rtMs', 'hintsUsed', 'confidence', 'speed', 'misconception', 'solo', 'room',
+  'correct', 'response', 'rtMs', 'hintsUsed', 'confidence', 'speed', 'misconception', 'solo', 'keyIdeas', 'room',
   'attempted', 'durationMs', 'reason', 'mode', 'detail',
 ] as const;
 

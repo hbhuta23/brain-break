@@ -15,7 +15,13 @@ Fall 2026.
   SOLO (Bloom: Apply/Analyze). Three rooms: The Archive, The Arcade, The Workshop.
 
 Each day's break runs warm-up → room → mixed practice, then a **recap** with
-what's coming back, confidence vs. accuracy, and a reflection question.
+what's coming back, confidence vs. accuracy, a reflection question, and a
+shareable results grid (squares only, no answers).
+
+After about four sessions (or the day before the quiz) the **Exit Run**
+opens: 15 questions that never appear in play, plus two written
+explanations scored on SOLO. No timer, no games, one try. Results are
+compared with the pretest and broken down by topic.
 
 All art and sound is original: procedural canvas/SVG art and synthesized
 Web Audio. No accounts. Progress is saved in the browser.
@@ -46,10 +52,14 @@ src/
   store/         zustand + localStorage persistence
   games/         Phaser 4 scenes + a typed React<->Phaser bridge
     escapeRoom/    React + SVG point-and-click rooms: layouts (rooms are data), art, locks, hints
-  screens/       onboarding, pretest, hub, mastery map, settings, game screen + results, recap
+  screens/       onboarding, pretest, hub, mastery map, settings, game screen + results, recap, Exit Run
+  lib/           summary export (one row per learner), share grids
 docs/
   DECK_FORMAT.md   how to write a deck
   TIMELINE.md      revised week-by-week plan
+  DATA.md          export format and data dictionary for the evaluation
+  SOLO_RUBRIC.md   rubric and scoring anchors for written answers
+  exit-run-review.csv   the drafted Exit Run questions, for review
 ```
 
 **Adding a deck:** the Module 1 deck lives at `src/content/decks/module1.json`. Drop another JSON file there and run

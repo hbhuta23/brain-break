@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router';
 import { decks } from '../content/decks';
 import { dayToIso, formatDay } from '../engine/clock';
 import { eventsToCsv } from '../engine/events';
+import { getDeck } from '../content/decks';
+import { learnerSummary, summaryToCsv } from '../lib/summary';
 import { useApp, type Settings as S } from '../store/useApp';
 import './settings.css';
 
@@ -131,6 +133,12 @@ export function Settings() {
           </div>
         </div>
         <Toggle on={s.freePlayUnlocked} onChange={s.setFreePlayUnlocked} label="Unlock free play now" hint="Normally the arcade opens after your first week." />
+        <Toggle
+          on={s.exitUnlocked}
+          onChange={s.setExitUnlocked}
+          label="Open the Exit Run now"
+          hint="Normally it opens after 4 sessions or the day before your quiz. It's one try, so only open it early if you're reviewing the app."
+        />
       </section>
 
       <section className="panel set-sec">
@@ -140,20 +148,33 @@ export function Settings() {
           schedule your reviews and, if you take part in the study, to evaluate whether the games help. Nothing leaves this browser unless you export it.
         </p>
         <div className="row">
+          <span className="chip" title="A random id so your exports can be linked in a study. It isn't tied to your name or account.">Learner id {s.learnerId}</span>
           <span className="chip">{answers} answers</span>
           <span className="chip">{sessions} sessions</span>
           <span className="chip">{s.events.length} events total</span>
         </div>
         <div className="row">
-          <button className="btn small blue" onClick={() => download(`brain-break-${stamp}.csv`, eventsToCsv(s.events), 'text/csv')}>
-            Export CSV
+          <button className="btn small blue" onClick={() => download(`brain-break-${s.learnerId}-events-${stamp}.csv`, eventsToCsv(s.events), 'text/csv')}>
+            Export every answer (CSV)
+          </button>
+          <button
+            className="btn small blue"
+            onClick={() =>
+              download(
+                `brain-break-${s.learnerId}-summary-${stamp}.csv`,
+                summaryToCsv(learnerSummary({ learnerId: s.learnerId, deck: getDeck(s.deckId), deckId: s.deckId, events: s.events, examDate: s.examDate, settings: s.settings })),
+                'text/csv',
+              )
+            }
+          >
+            Export summary (CSV)
           </button>
           <button
             className="btn small ghost"
             onClick={() =>
               download(
-                `brain-break-${stamp}.json`,
-                JSON.stringify({ exportedAt: new Date().toISOString(), deckId: s.deckId, examDate: s.examDate, dayOffset: s.dayOffset, progress: s.progress, events: s.events }, null, 2),
+                `brain-break-${s.learnerId}-${stamp}.json`,
+                JSON.stringify({ exportedAt: new Date().toISOString(), learnerId: s.learnerId, deckId: s.deckId, examDate: s.examDate, dayOffset: s.dayOffset, progress: s.progress, events: s.events }, null, 2),
                 'application/json',
               )
             }
