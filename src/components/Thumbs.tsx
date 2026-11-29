@@ -185,6 +185,21 @@ export function FruitSliceThumb() {
   );
 }
 
+/** Plain condition: a stack of question cards, no game art. */
+export function PlainThumb({ n }: { n: 1 | 2 | 3 }) {
+  return (
+    <svg viewBox="0 0 320 200" className="thumb" role="img" aria-label="Question cards">
+      <rect width="320" height="200" fill="#242838" />
+      <rect x="92" y="44" width="150" height="110" rx="12" fill="#1b1e29" stroke="#000" strokeWidth="3" transform="rotate(-6 167 99)" />
+      <rect x="82" y="40" width="156" height="116" rx="12" fill="#f4f1e8" stroke="#000" strokeWidth="3" />
+      <rect x="100" y="60" width="96" height="10" rx="5" fill="#6c7286" />
+      {[0, 1, 2].map((i) => (
+        <rect key={i} x="100" y={84 + i * 20} width="120" height="13" rx="6" fill={i === n - 1 ? '#44d07b' : '#c9ccd4'} stroke="#000" strokeWidth="1.5" />
+      ))}
+    </svg>
+  );
+}
+
 export function EscapeRoomThumb() {
   return (
     <svg viewBox="0 0 320 200" className="thumb" role="img" aria-label="Escape Room: a locked door with a padlock in a dim room">

@@ -47,6 +47,8 @@ interface Props {
   onLog: (type: 'hint' | 'lock-attempt', detail: Record<string, string | number | boolean | null>) => void;
   onEscape: () => void;
   onQuit: () => void;
+  /** Plain condition (evaluation): the same locks, confidence and hints as cards, one after another, with no room around them. */
+  plain?: boolean;
 }
 
 type Panel =
@@ -57,7 +59,7 @@ type Panel =
 
 const DOOR_PARTS = ['scenario-a', 'scenario-b', 'order'] as const;
 
-export function EscapeRoom({ plan, mastery, soloRubric, onAnswer, onLog, onEscape, onQuit }: Props) {
+export function EscapeRoom({ plan, mastery, soloRubric, onAnswer, onLog, onEscape, onQuit, plain }: Props) {
   const layout = LAYOUTS[plan.room.theme];
   const locks = useMemo(() => new Map(plan.locks.map((l) => [l.slot, l])), [plan]);
   const doorLock = locks.get('door');
@@ -142,6 +144,19 @@ export function EscapeRoom({ plan, mastery, soloRubric, onAnswer, onLog, onEscap
     setPulse(null);
     setPanel({ kind: 'lock', slot: role.slot });
   };
+
+  // Plain condition: open each lock in turn, then the explanation, then finish.
+  useEffect(() => {
+    if (!plain || panel || doorDone || escaped) return;
+    const next = lockSlots.find((l) => !progress[l.slot]?.solved);
+    if (next) {
+      openedAt.current[next.slot] ??= Date.now();
+      setPanel({ kind: 'lock', slot: next.slot as Exclude<LockSlot, 'door'> });
+    } else if (doorLock) {
+      openedAt.current.door ??= Date.now();
+      setPanel({ kind: 'door' });
+    } else finish();
+  });
 
   const clickDoor = () => {
     if (doorDone) return;
@@ -301,15 +316,58 @@ export function EscapeRoom({ plan, mastery, soloRubric, onAnswer, onLog, onEscap
       <div className={`er-root theme-${plan.room.theme}`}>
         <div className="er-escaped pop-in">
           <span className="sticker">{plan.room.title}</span>
-          <h1 className="display er-escaped-title">Escaped!</h1>
+          <h1 className="display er-escaped-title">{plain ? 'Done!' : 'Escaped!'}</h1>
           <p>
-            {solvedCount} lock{solvedCount === 1 ? '' : 's'} opened{doorLock ? ' and the door explained' : ''} in about {mins} minute{mins === 1 ? '' : 's'}, with {hints} hint
+            {plain
+              ? `${solvedCount} question${solvedCount === 1 ? '' : 's'} answered${doorLock ? ' and one idea explained' : ''}`
+              : `${solvedCount} lock${solvedCount === 1 ? '' : 's'} opened${doorLock ? ' and the door explained' : ''}`}{' '}
+            in about {mins} minute{mins === 1 ? '' : 's'}, with {hints} hint
             {hints === 1 ? '' : 's'}.
           </p>
           <button className="btn green big" autoFocus onClick={onEscape}>
             See how it went
           </button>
         </div>
+      </div>
+    );
+  }
+
+  if (plain) {
+    const done = lockSlots.filter((l) => progress[l.slot]?.solved).length;
+    return (
+      <div className="er-root plain-room">
+        <div className="hud er-hud">
+          <div className="hud-top">
+            <button className="hud-quit" aria-label="Quit" onClick={onQuit}>
+              ✕
+            </button>
+            <div className="hud-stat">
+              <span className="hud-k">New material</span>
+              <span className="hud-v display er-title">{plan.room.title}</span>
+            </div>
+            <span className="spacer" />
+            <span className="chip yellow">
+              {Math.min(done + 1, lockSlots.length + (doorLock ? 1 : 0))}/{lockSlots.length + (doorLock ? 1 : 0)}
+            </span>
+          </div>
+        </div>
+        {panel?.kind === 'lock' && (
+          <LockPanel
+            key={panel.slot}
+            plain
+            lock={locks.get(panel.slot)!}
+            progress={progress[panel.slot]}
+            hintsAllowed={hintsAllowed(mastery.get(locks.get(panel.slot)!.concept))}
+            noteWhere="the notes"
+            onSubmit={(r, c) => submitLock(panel.slot, r, c)}
+            onHint={() => takeHint(panel.slot)}
+            onReorder={(order) => patch(panel.slot, (x) => ({ ...x, order }))}
+            onClose={() => progress[panel.slot]?.solved && setPanel(null)}
+          />
+        )}
+        {panel?.kind === 'door' && doorLock?.question.type === 'explain' && (
+          <DoorPanel plain q={doorLock.question} conceptName={doorLock.conceptName} rubric={soloRubric} onSubmit={submitDoor} onClose={() => undefined} />
+        )}
       </div>
     );
   }

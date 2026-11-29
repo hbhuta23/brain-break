@@ -1,3 +1,4 @@
+import { gameName, useCondition } from '../lib/condition';
 import { useState } from 'react';
 import { MASTERY_RULE, type ConceptMastery } from '../engine/mastery';
 import { runnerFit } from '../engine/scheduler';
@@ -167,6 +168,7 @@ function Crit({ ok, label, have }: { ok: boolean; label: string; have: string })
 
 function Appears({ conceptId }: { conceptId: string }) {
   const index = useDeckIndex();
+  const condition = useCondition();
   if (!index) return null;
   const qs = index.byConcept.get(conceptId) ?? [];
   const runner = qs.filter((q) => q.type === 'mcq' && q.games.includes('lane-runner') && runnerFit(q)).length;
@@ -176,9 +178,11 @@ function Appears({ conceptId }: { conceptId: string }) {
     <div className="appears">
       <span className="fb-label">Shows up in</span>
       <div className="row">
-        <span className="chip">Lane Runner · {runner}</span>
-        <span className="chip">Fruit Slice · {slice} round{slice === 1 ? '' : 's'}</span>
-        <span className="chip">Escape Room · {room}</span>
+        <span className="chip">{gameName('lane-runner', condition)} · {runner}</span>
+        <span className="chip">
+          {gameName('fruit-slice', condition)} · {slice} round{slice === 1 ? '' : 's'}
+        </span>
+        <span className="chip">{gameName('escape-room', condition)} · {room}</span>
       </div>
     </div>
   );

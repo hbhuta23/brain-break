@@ -12,7 +12,7 @@ import { masteryByConcept } from '../engine/mastery';
 const PLAY = new Set(['lane-runner', 'fruit-slice', 'escape-room']);
 
 export const SUMMARY_COLUMNS = [
-  'learnerId', 'deckId', 'exportedAt', 'firstDay', 'lastDay', 'daysActive', 'sessionDays', 'gamesCompleted', 'minutesPlayed',
+  'learnerId', 'condition', 'deckId', 'exportedAt', 'firstDay', 'lastDay', 'daysActive', 'sessionDays', 'gamesCompleted', 'minutesPlayed',
   'answers', 'accuracy', 'accuracyLaneRunner', 'accuracyFruitSlice', 'accuracyEscapeRoom', 'hintsUsed', 'lockRetries', 'roomsEscaped',
   'confidenceRated', 'accuracyWhenConfident', 'accuracyWhenUnsure', 'pretestCorrect', 'pretestTotal',
   'exitCorrect', 'exitTotal', 'exitUnsure', 'exitSolo1', 'exitSolo2', 'conceptsMastered', 'conceptsPracticing', 'conceptsNew',
@@ -29,6 +29,7 @@ export function learnerSummary(opts: {
   deckId: string | null;
   events: LogEvent[];
   examDate: string | null;
+  condition?: string;
   settings: { textScale: number; walkMode: boolean; reducedMotion: boolean };
 }): Summary {
   const ev = opts.events.filter((e) => e.deckId === opts.deckId || e.sessionId === 'app');
@@ -47,6 +48,7 @@ export function learnerSummary(opts: {
 
   return {
     learnerId: opts.learnerId,
+    condition: opts.condition ?? 'arcade',
     deckId: opts.deckId,
     exportedAt: new Date().toISOString(),
     firstDay: days[0] ?? null,

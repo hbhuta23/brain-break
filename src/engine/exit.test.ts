@@ -63,3 +63,20 @@ describe('learner summary', () => {
     expect(csv[0].split(',')).toHaveLength(SUMMARY_COLUMNS.length);
   });
 });
+
+describe('study condition', () => {
+  it('reads study links and assigns random links to one of the two groups', async () => {
+    const { conditionFromLink } = await import('../lib/condition');
+    expect(conditionFromLink('plain')).toBe('plain');
+    expect(conditionFromLink('arcade')).toBe('arcade');
+    expect(conditionFromLink(null)).toBeNull();
+    expect(conditionFromLink('nonsense')).toBeNull();
+    const picks = new Set(Array.from({ length: 200 }, () => conditionFromLink('random')));
+    expect(picks).toEqual(new Set(['plain', 'arcade']));
+  });
+
+  it('puts the condition in the summary row', () => {
+    const s = learnerSummary({ learnerId: 'L', condition: 'plain', deck, deckId: 'd', events: [], examDate: null, settings: { textScale: 1, walkMode: false, reducedMotion: false } });
+    expect(s.condition).toBe('plain');
+  });
+});

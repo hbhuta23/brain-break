@@ -13,7 +13,7 @@ import './game/game.css';
 import './recap.css';
 
 const PLAY = new Set(['lane-runner', 'fruit-slice', 'escape-room']);
-const GAME_NAMES: Record<string, string> = { 'lane-runner': 'Lane Runner', 'fruit-slice': 'Fruit Slice', 'escape-room': 'Escape Room' };
+import { gameName } from '../lib/condition';
 
 /** One reflection question per day, rotating. Reflection is the step the constructivism lesson says makes learning stick. */
 const REFLECTIONS = [
@@ -52,6 +52,8 @@ export function Recap() {
   const today = useApp((s) => s.today());
   const cards = useApp((s) => s.deckProgress().cards);
   const logApp = useApp((s) => s.logApp);
+  const condition = useApp((s) => s.condition);
+  const GAME_NAMES: Record<string, string> = { 'lane-runner': gameName('lane-runner', condition), 'fruit-slice': gameName('fruit-slice', condition), 'escape-room': gameName('escape-room', condition) };
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -155,7 +157,7 @@ export function Recap() {
         <div>
           <h2 className="display results-h">Confidence vs. accuracy</h2>
           <p className="muted results-note">
-            In the Escape Room you rated how sure you were before each lock.{' '}
+            {condition === 'plain' ? 'In new material you rated how sure you were before each answer.' : 'In the Escape Room you rated how sure you were before each lock.'}{' '}
             {conf.length ? (useToday ? 'Here is today.' : 'Not many ratings today, so this is everything so far.') : 'Play a room to see this.'}
           </p>
         </div>

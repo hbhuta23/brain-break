@@ -10,6 +10,8 @@ interface Props {
   rubric: Rubric;
   onSubmit: (r: { text: string; solo: number; ideas: number; rtMs: number }) => void;
   onClose: () => void;
+  /** Plain condition: no door, same task. */
+  plain?: boolean;
 }
 
 /**
@@ -17,7 +19,7 @@ interface Props {
  * model answer and score yourself on the SOLO taxonomy. Writing it is the
  * "integration" phase of the Practical Inquiry cycle.
  */
-export function DoorPanel({ q, conceptName, rubric, onSubmit, onClose }: Props) {
+export function DoorPanel({ q, conceptName, rubric, onSubmit, onClose, plain }: Props) {
   const [stage, setStage] = useState<'write' | 'compare'>('write');
   const [text, setText] = useState('');
   const started = useRef(Date.now());
@@ -32,15 +34,15 @@ export function DoorPanel({ q, conceptName, rubric, onSubmit, onClose }: Props) 
     <div className="er-backdrop" role="dialog" aria-modal="true" aria-labelledby="door-title" onKeyDown={(e) => e.key === 'Escape' && stage === 'write' && onClose()}>
       <div className="er-panel er-door panel pop-in">
         <div className="er-panel-top row">
-          <span className="er-lockicon door" aria-hidden="true" />
+          {!plain && <span className="er-lockicon door" aria-hidden="true" />}
           <div>
-            <span className="er-kicker">Final door · explain it</span>
+            <span className="er-kicker">{plain ? 'Explain it' : 'Final door · explain it'}</span>
             <h2 id="door-title" className="er-concept">
               {conceptName}
             </h2>
           </div>
           <span className="spacer" />
-          {stage === 'write' && (
+          {stage === 'write' && !plain && (
             <button className="hud-quit" aria-label="Step back from the door" onClick={onClose}>
               ✕
             </button>
@@ -81,7 +83,7 @@ export function DoorPanel({ q, conceptName, rubric, onSubmit, onClose }: Props) 
               text={text}
               rubric={rubric}
               passNote="Relational or higher counts toward mastery. Anything lower comes back for another try."
-              submitLabel="Open the door"
+              submitLabel={plain ? 'Finish' : 'Open the door'}
               onSubmit={({ solo, ideas }) => onSubmit({ text: text.trim(), solo, ideas, rtMs: Date.now() - started.current })}
             />
           </>

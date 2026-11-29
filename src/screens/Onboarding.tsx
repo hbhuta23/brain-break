@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Logo } from '../components/Logo';
-import { EscapeRoomThumb, FruitSliceThumb, LaneRunnerThumb } from '../components/Thumbs';
+import { EscapeRoomThumb, FruitSliceThumb, LaneRunnerThumb, PlainThumb } from '../components/Thumbs';
+import { conditionFromLink, useCondition } from '../lib/condition';
 import { allDecks } from '../content/decks';
 import { dayToIso } from '../engine/clock';
 import { useApp } from '../store/useApp';
@@ -21,6 +22,13 @@ type Step = (typeof STEPS)[number];
  */
 export function Onboarding() {
   const [params, setParams] = useSearchParams();
+  // A study link (?condition=plain|arcade|random) assigns the condition once, before the learner starts.
+  useEffect(() => {
+    const c = conditionFromLink(params.get('condition'));
+    const s = useApp.getState();
+    if (c && !s.onboarded && !s.events.some((e) => e.type === 'onboarding-complete')) s.setCondition(c);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const step = (STEPS.includes(params.get('step') as Step) ? params.get('step') : 'hello') as Step;
   const go = (s: Step) => setParams({ step: s });
   const i = STEPS.indexOf(step);
@@ -44,15 +52,26 @@ export function Onboarding() {
 }
 
 function Hello({ next }: { next: () => void }) {
+  const plain = useCondition() === 'plain';
   return (
     <section className="ob-hello pop-in">
       <h1 className="ob-h1">
         <Logo size="xl" />
       </h1>
       <p className="ob-tag">
-        Remember computer lab, racing through your work to get to the games?
-        <br />
-        <strong>Here the games are the work.</strong>
+        {plain ? (
+          <>
+            Short daily quizzes on your course,
+            <br />
+            <strong>spaced out so they stick.</strong>
+          </>
+        ) : (
+          <>
+            Remember computer lab, racing through your work to get to the games?
+            <br />
+            <strong>Here the games are the work.</strong>
+          </>
+        )}
       </p>
       <button className="btn big" autoFocus onClick={next}>
         Start · about 2 min
@@ -127,10 +146,33 @@ function Predict({ next }: { next: () => void }) {
 }
 
 function How({ next }: { next: () => void }) {
+  const plain = useCondition() === 'plain';
   return (
     <section className="ob-card panel pop-in">
       <span className="sticker">How it works</span>
-      <h1 className="display ob-h">Every move is an answer.</h1>
+      <h1 className="display ob-h">{plain ? 'Three short sets a day.' : 'Every move is an answer.'}</h1>
+      {plain ? (
+        <div className="ob-three">
+          <figure>
+            <PlainThumb n={1} />
+            <figcaption>
+              <strong>Review.</strong> Quick questions on what's due. Recall.
+            </figcaption>
+          </figure>
+          <figure>
+            <PlainThumb n={2} />
+            <figcaption>
+              <strong>New material.</strong> Apply ideas to situations, put steps in order, then explain one in your own words.
+            </figcaption>
+          </figure>
+          <figure>
+            <PlainThumb n={3} />
+            <figcaption>
+              <strong>Mixed practice.</strong> Decide which examples belong to an idea, mixed with older ones.
+            </figcaption>
+          </figure>
+        </div>
+      ) : (
       <div className="ob-three">
         <figure>
           <LaneRunnerThumb />
@@ -151,9 +193,10 @@ function How({ next }: { next: () => void }) {
           </figcaption>
         </figure>
       </div>
+      )}
       <ul className="ob-points">
         <li>
-          <b>Misses come back</b> in a later session, usually in a different game, so you learn the idea and not just the question.
+          <b>Misses come back</b> in a later session, usually in a different {plain ? 'set' : 'game'}, so you learn the idea and not just the question.
         </li>
         <li>
           <b>Little and often.</b> Four 15-minute breaks across the week beat one long night before the quiz.
@@ -172,6 +215,7 @@ function How({ next }: { next: () => void }) {
 
 function Tracking({ next }: { next: () => void }) {
   const navigate = useNavigate();
+  const plain = useCondition() === 'plain';
   return (
     <section className="ob-card panel pop-in">
       <span className="sticker">Heads up</span>
@@ -198,10 +242,10 @@ function Tracking({ next }: { next: () => void }) {
       </div>
       <div className="row">
         <button className="btn green" autoFocus onClick={() => navigate('/play/lane-runner?mode=practice')}>
-          Try a practice run
+          {plain ? 'Try three practice questions' : 'Try a practice run'}
         </button>
         <button className="linkish" onClick={next}>
-          Skip, I've played games like this
+          {plain ? 'Skip' : "Skip, I've played games like this"}
         </button>
       </div>
     </section>

@@ -5,6 +5,7 @@ import { Bridge, type Feedback } from '../games/shared/bridge';
 import { LaneRunnerScene } from '../games/laneRunner/LaneRunnerScene';
 import { FruitSliceScene } from '../games/fruitSlice/FruitSliceScene';
 import { EscapeRoom, type LockResult } from '../games/escapeRoom/EscapeRoom';
+import { PlainRunner, PlainSlice } from './plain/PlainCards';
 import { setSoundEnabled } from '../games/shared/sfx';
 import { FeedbackCard } from '../components/FeedbackCard';
 import { useApp } from '../store/useApp';
@@ -46,6 +47,8 @@ export function GameScreen() {
   const logApp = useApp((s) => s.logApp);
   const markTutorial = useApp((s) => s.markTutorial);
   const tutorialSeen = useApp((s) => s.seenTutorials.includes(game));
+  // Plain condition: same questions as cards, no game layer (and so no how-to-play card).
+  const plain = useApp((s) => s.condition) === 'plain';
 
   const setup = useMemo<Setup | null>(() => {
     if (!index && mode !== 'practice') return null;
@@ -85,7 +88,7 @@ export function GameScreen() {
   );
 
   // The room intro (its story) shows every time; the other games only the first time.
-  const [started, setStarted] = useState(mode === 'practice' || (tutorialSeen && game !== 'escape-room'));
+  const [started, setStarted] = useState(plain || mode === 'practice' || (tutorialSeen && game !== 'escape-room'));
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [results, setResults] = useState<RunResult[]>([]);
   const [ended, setEnded] = useState(false);
@@ -260,7 +263,11 @@ export function GameScreen() {
       <main className={`game-root game-${game}`}>
         <div className="practice-done pop-in panel">
           <h1 className="display">You've got it!</h1>
-          <p>That's the whole idea: every move you make is an answer. Wrong gates stop and explain why.</p>
+          <p>
+            {plain
+              ? 'That\u2019s all there is to it. Wrong answers stop and explain why.'
+              : 'That\u2019s the whole idea: every move you make is an answer. Wrong gates stop and explain why.'}
+          </p>
           <button className="btn green big" autoFocus onClick={() => navigate('/welcome?step=setup')}>
             Continue
           </button>
@@ -274,7 +281,7 @@ export function GameScreen() {
   }
 
   return (
-    <main className={`game-root game-${game} ${settings.reducedMotion ? 'reduce-motion' : ''}`}>
+    <main className={`game-root game-${game} ${plain ? 'game-plain' : ''} ${settings.reducedMotion ? 'reduce-motion' : ''}`}>
       {started && game === 'escape-room' && roomPlan && index && (
         <EscapeRoom
           plan={roomPlan}
@@ -284,9 +291,12 @@ export function GameScreen() {
           onLog={(type, detail) => logApp(type, detail)}
           onEscape={() => setup.bridge.emit('end', { reason: 'complete' })}
           onQuit={quit}
+          plain={plain}
         />
       )}
-      {started && game !== 'escape-room' && (
+      {started && plain && game === 'lane-runner' && <PlainRunner bridge={setup.bridge} items={setup.runnerItems} onQuit={quit} />}
+      {started && plain && game === 'fruit-slice' && setup.slicePlan && <PlainSlice bridge={setup.bridge} plan={setup.slicePlan} onQuit={quit} />}
+      {started && !plain && game !== 'escape-room' && (
         <PhaserGame
           scene={game === 'lane-runner' ? LaneRunnerScene : FruitSliceScene}
           data={game === 'lane-runner' ? { bridge: setup.bridge, items: setup.runnerItems, practice: mode === 'practice' } : { bridge: setup.bridge, plan: setup.slicePlan }}
@@ -294,8 +304,8 @@ export function GameScreen() {
         />
       )}
 
-      {started && game === 'lane-runner' && <RunnerHud bridge={setup.bridge} practice={mode === 'practice'} walk={settings.walkMode} onQuit={quit} />}
-      {started && game === 'fruit-slice' && <SliceHud bridge={setup.bridge} plan={setup.slicePlan!} onQuit={quit} />}
+      {started && !plain && game === 'lane-runner' && <RunnerHud bridge={setup.bridge} practice={mode === 'practice'} walk={settings.walkMode} onQuit={quit} />}
+      {started && !plain && game === 'fruit-slice' && <SliceHud bridge={setup.bridge} plan={setup.slicePlan!} onQuit={quit} />}
 
       {!started && (
         <HowToPlay

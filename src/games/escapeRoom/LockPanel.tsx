@@ -36,10 +36,14 @@ interface Props {
   onHint: () => void;
   onReorder: (order: string[]) => void;
   onClose: () => void;
+  /** Plain condition: no room, so hint 1 shows the notes and hint 2 highlights the key line; cards can't be stepped away from. */
+  plain?: boolean;
 }
 
+const PLAIN_NAMES: Record<string, string> = { code: 'Recall', 'scenario-a': 'Apply it', 'scenario-b': 'Apply it', order: 'Put in order', door: 'Explain it' };
+
 /** The close-up of a lock: question, choices, confidence, hints. */
-export function LockPanel({ lock, progress: p, hintsAllowed, noteWhere, onSubmit, onHint, onReorder, onClose }: Props) {
+export function LockPanel({ lock, progress: p, hintsAllowed, noteWhere, onSubmit, onHint, onReorder, onClose, plain }: Props) {
   const q = lock.question;
   const [picked, setPicked] = useState<string | null>(null);
   const [swapFrom, setSwapFrom] = useState<number | null>(null);
@@ -97,17 +101,19 @@ export function LockPanel({ lock, progress: p, hintsAllowed, noteWhere, onSubmit
     <div className="er-backdrop" role="dialog" aria-modal="true" aria-labelledby="lock-title" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
       <div ref={panel} className={`er-panel panel pop-in ${p.solved ? 'is-solved' : ''}`}>
         <div className="er-panel-top row">
-          <span className={`er-lockicon ${p.solved ? 'open' : ''}`} aria-hidden="true" />
+          {!plain && <span className={`er-lockicon ${p.solved ? 'open' : ''}`} aria-hidden="true" />}
           <div>
-            <span className="er-kicker">{LOCK_NAMES[lock.slot]}</span>
+            <span className="er-kicker">{plain ? PLAIN_NAMES[lock.slot] : LOCK_NAMES[lock.slot]}</span>
             <h2 id="lock-title" className="er-concept">
               {lock.conceptName}
             </h2>
           </div>
           <span className="spacer" />
-          <button ref={closeBtn} className="hud-quit" aria-label="Step back from the lock" onClick={onClose}>
-            ✕
-          </button>
+          {!plain && (
+            <button ref={closeBtn} className="hud-quit" aria-label="Step back from the lock" onClick={onClose}>
+              ✕
+            </button>
+          )}
         </div>
 
         <p className="er-stem">{q.type === 'mcq' ? q.stem : q.type === 'order' ? q.prompt + '.' : ''}</p>
@@ -165,7 +171,7 @@ export function LockPanel({ lock, progress: p, hintsAllowed, noteWhere, onSubmit
           <div className="er-miss pop-in" role="status">
             {q.type === 'order' ? (
               <p>
-                <strong>The lock clunks.</strong> {p.lastMiss.placed} of {q.type === 'order' ? q.steps.length : 0} steps are in the right place.
+                <strong>{plain ? 'Not quite.' : 'The lock clunks.'}</strong> {p.lastMiss.placed} of {q.type === 'order' ? q.steps.length : 0} steps are in the right place.
                 Those are locked in now; rearrange the rest.
               </p>
             ) : (
@@ -179,19 +185,19 @@ export function LockPanel({ lock, progress: p, hintsAllowed, noteWhere, onSubmit
 
         {p.solved && (
           <div className="er-solved pop-in" role="status">
-            <strong className="display">Click! It opens.</strong>
+            <strong className="display">{plain ? 'Right.' : 'Click! It opens.'}</strong>
             <p>{q.explanation}</p>
           </div>
         )}
 
         {/* Hint 2 and up: the notes, with the key sentence marked. */}
-        {p.hintsUsed >= 2 && !p.solved && (
+        {(p.hintsUsed >= 2 || (plain && p.hintsUsed >= 1)) && !p.solved && (
           <blockquote className="er-notes">
-            {passageSentences.map((s, i) => (i === highlight ? <mark key={i}>{s} </mark> : <span key={i}>{s} </span>))}
+            {passageSentences.map((s, i) => (i === highlight && p.hintsUsed >= 2 ? <mark key={i}>{s} </mark> : <span key={i}>{s} </span>))}
             <cite>{q.source.ref}</cite>
           </blockquote>
         )}
-        {p.hintsUsed >= 1 && !p.solved && p.hintsUsed < 2 && (
+        {!plain && p.hintsUsed >= 1 && !p.solved && p.hintsUsed < 2 && (
           <p className="er-hint-text">
             Hint: the notes for this lock are on <strong>{noteWhere}</strong>. They're readable now.
           </p>
@@ -237,7 +243,7 @@ export function LockPanel({ lock, progress: p, hintsAllowed, noteWhere, onSubmit
             <div className="er-hintrow">
               {canHint ? (
                 <button className="btn small blue" onClick={onHint}>
-                  {nextHint === 1 ? 'Hint: where to look' : nextHint === 2 ? 'Hint: show the notes' : q.type === 'order' ? 'Hint: place two steps' : 'Hint: remove wrong choices'}
+                  {nextHint === 1 ? (plain ? 'Hint: show the notes' : 'Hint: where to look') : nextHint === 2 ? (plain ? 'Hint: highlight the key line' : 'Hint: show the notes') : q.type === 'order' ? 'Hint: place two steps' : 'Hint: remove wrong choices'}
                 </button>
               ) : null}
               <span className="muted er-hintnote">
@@ -255,7 +261,7 @@ export function LockPanel({ lock, progress: p, hintsAllowed, noteWhere, onSubmit
 
         {p.solved && (
           <button className="btn green big" autoFocus onClick={onClose}>
-            Take it
+            {plain ? 'Next' : 'Take it'}
           </button>
         )}
       </div>

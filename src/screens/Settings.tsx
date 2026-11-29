@@ -135,6 +135,22 @@ export function Settings() {
           </div>
         </div>
         <Toggle on={s.freePlayUnlocked} onChange={s.setFreePlayUnlocked} label="Unlock free play now" hint="Normally the arcade opens after your first week." />
+        <div className="set-row">
+          <div>
+            <strong>Study condition</strong>
+            <p className="muted">
+              For the evaluation: <b>Arcade</b> is the full app; <b>Plain</b> is the same questions, schedule, feedback, hints and recap as plain cards. Study links
+              set this (<code>/welcome?condition=plain</code>, <code>arcade</code> or <code>random</code>). Every logged event records it.
+            </p>
+          </div>
+          <div className="seg" role="radiogroup" aria-label="Study condition">
+            {(['arcade', 'plain'] as const).map((c) => (
+              <button key={c} role="radio" aria-checked={s.condition === c} className={s.condition === c ? 'on' : ''} onClick={() => s.setCondition(c)}>
+                {c === 'arcade' ? 'Arcade' : 'Plain'}
+              </button>
+            ))}
+          </div>
+        </div>
         <Toggle
           on={s.exitUnlocked}
           onChange={s.setExitUnlocked}
@@ -164,7 +180,7 @@ export function Settings() {
             onClick={() =>
               download(
                 `brain-break-${s.learnerId}-summary-${stamp}.csv`,
-                summaryToCsv(learnerSummary({ learnerId: s.learnerId, deck: getDeck(s.deckId), deckId: s.deckId, events: s.events, examDate: s.examDate, settings: s.settings })),
+                summaryToCsv(learnerSummary({ learnerId: s.learnerId, condition: s.condition, deck: getDeck(s.deckId), deckId: s.deckId, events: s.events, examDate: s.examDate, settings: s.settings })),
                 'text/csv',
               )
             }

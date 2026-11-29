@@ -10,6 +10,9 @@ import type { ConceptMiss } from '../engine/scheduler';
 import type { Question } from '../content/schema';
 import { setUserDeckSource } from '../content/decks';
 
+/** Study condition (evaluation plan): the full app, or the same thing as plain cards. */
+export type Condition = 'arcade' | 'plain';
+
 export interface Settings {
   /** 1 = default; scales all UI and in-game text. */
   textScale: 1 | 1.15 | 1.3;
@@ -46,6 +49,7 @@ export interface AppState {
   learnerId: string;
   /** Decks made from the learner's notes or imported, as raw deck JSON keyed by id. */
   userDecks: Record<string, unknown>;
+  condition: Condition;
 
   // derived helpers
   today: () => number;
@@ -78,6 +82,7 @@ export interface AppState {
   markTutorial: (id: string) => void;
   setFreePlayUnlocked: (on: boolean) => void;
   setExitUnlocked: (on: boolean) => void;
+  setCondition: (c: Condition) => void;
   saveUserDeck: (raw: { id: string } & Record<string, unknown>) => void;
   deleteUserDeck: (id: string) => void;
   /** Upload mode: flag (or un-flag) a question so it's left out of play. */
@@ -111,13 +116,14 @@ const initial = () => ({
   freePlayUnlocked: false,
   exitUnlocked: false,
   userDecks: {} as Record<string, unknown>,
+  condition: 'arcade' as Condition,
   learnerId: 'L-' + Math.random().toString(36).slice(2, 8).toUpperCase(),
 });
 
 export const useApp = create<AppState>()(
   persist(
     (set, get) => {
-      const base = () => ({ ts: Date.now(), day: get().today(), deckId: get().deckId ?? 'none' });
+      const base = () => ({ ts: Date.now(), day: get().today(), deckId: get().deckId ?? 'none', condition: get().condition });
       const withProgress = (fn: (p: DeckProgress) => DeckProgress) => {
         const id = get().deckId;
         if (!id) return;
@@ -133,7 +139,7 @@ export const useApp = create<AppState>()(
 
         completeOnboarding: (deckId, examDate) => {
           set({ onboarded: true, deckId, examDate, startDay: get().today() });
-          get().logApp('onboarding-complete', { deckId, examDate });
+          get().logApp('onboarding-complete', { deckId, examDate, condition: get().condition });
         },
         setExamDate: (examDate) => set({ examDate }),
         setDeck: (deckId) => set({ deckId }),
@@ -222,6 +228,10 @@ export const useApp = create<AppState>()(
         logApp: (type, detail) => set((s) => ({ events: [...s.events, { ...base(), sessionId: 'app', type, detail }] })),
         setFreePlayUnlocked: (freePlayUnlocked) => set({ freePlayUnlocked }),
         setExitUnlocked: (exitUnlocked) => set({ exitUnlocked }),
+        setCondition: (condition) => {
+          set({ condition });
+          get().logApp('setting-change', { condition });
+        },
         saveUserDeck: (raw) => set((s) => ({ userDecks: { ...s.userDecks, [raw.id]: raw } })),
         deleteUserDeck: (id) =>
           set((s) => {
@@ -267,6 +277,7 @@ export const useApp = create<AppState>()(
         exitUnlocked: s.exitUnlocked,
         learnerId: s.learnerId,
         userDecks: s.userDecks,
+        condition: s.condition,
       }),
     },
   ),

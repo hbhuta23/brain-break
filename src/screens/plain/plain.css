@@ -1,0 +1,33 @@
+/* Plain condition: an ordinary scrolling page, no game canvas. */
+.game-root.game-plain {
+  overflow-y: auto;
+  touch-action: auto;
+  user-select: auto;
+  background: var(--bg);
+}
+.plain .pt-head {
+  align-items: center;
+}
+.plain-quit {
+  flex: none;
+}
+.plain-why {
+  margin: 1rem 0 0;
+  padding: 0.7rem 1rem;
+  border-radius: 14px;
+  border: 2px solid var(--green);
+  background: rgba(68, 208, 123, 0.1);
+}
+.plain-why strong {
+  color: var(--green);
+}
+.plain-yn {
+  margin-top: 0.5rem;
+}
+.er-root.plain-room {
+  background: var(--bg);
+}
+.plain-yn .kbd {
+  color: inherit;
+  background: rgba(0, 0, 0, 0.15);
+}

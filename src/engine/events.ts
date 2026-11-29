@@ -19,6 +19,8 @@ interface EventBase {
   day: number;
   deckId: string;
   sessionId: string;
+  /** Study condition when the event happened: arcade or plain. */
+  condition?: 'arcade' | 'plain';
 }
 
 export interface AnswerEvent extends EventBase {
@@ -89,7 +91,7 @@ export function newSessionId(): string {
 }
 
 const CSV_COLUMNS = [
-  'ts', 'iso', 'day', 'deckId', 'sessionId', 'type', 'game', 'cardId', 'concept', 'kind', 'bloom',
+  'ts', 'iso', 'day', 'deckId', 'sessionId', 'condition', 'type', 'game', 'cardId', 'concept', 'kind', 'bloom',
   'correct', 'response', 'rtMs', 'hintsUsed', 'confidence', 'speed', 'misconception', 'solo', 'keyIdeas', 'room',
   'attempted', 'durationMs', 'reason', 'mode', 'detail',
 ] as const;

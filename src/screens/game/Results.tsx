@@ -5,6 +5,7 @@ import { relativeDay } from '../../engine/clock';
 import { masteryByConcept, type ConceptMastery, type MasteryState } from '../../engine/mastery';
 import { answersFor } from '../../lib/hooks';
 import { useApp } from '../../store/useApp';
+import { gameName } from '../../lib/condition';
 
 export interface RunResult {
   cardId: string;
@@ -19,7 +20,6 @@ export interface RunResult {
   confidence?: number;
 }
 
-const GAME_NAMES = { 'lane-runner': 'Lane Runner', 'fruit-slice': 'Fruit Slice', 'escape-room': 'Escape Room' } as const;
 
 const STATE_LABEL: Record<MasteryState, string> = { new: 'New', practicing: 'Practicing', mastered: 'Mastered' };
 
@@ -47,6 +47,7 @@ export function Results({
   const deckId = useApp((s) => s.deckId);
   const cards = useApp((s) => s.deckProgress().cards);
   const today = useApp((s) => s.today());
+  const condition = useApp((s) => s.condition);
 
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
@@ -58,7 +59,7 @@ export function Results({
   const masteryAfter = useMemo(() => masteryByConcept(index.deck.concepts.map((c) => c.id), answersFor(events, deckId)), [index, events, deckId]);
   const touched = [...new Set(results.map((r) => r.concept))];
 
-  const headline = game === 'escape-room' ? (pct >= 80 ? 'Clean escape!' : 'You got out') : pct >= 80 ? 'Clean run!' : pct >= 50 ? 'Solid run' : 'Tough one';
+  const headline = game === 'escape-room' && condition === 'arcade' ? (pct >= 80 ? 'Clean escape!' : 'You got out') : pct >= 80 ? 'Clean run!' : pct >= 50 ? 'Solid run' : 'Tough one';
   const sub =
     pct >= 80
       ? "You're right around the sweet spot. Expect these to get harder as they space out."
@@ -76,7 +77,7 @@ export function Results({
     <div className="results page">
       <div className="results-head pop-in">
         <span className="sticker">
-          {GAME_NAMES[game]}
+          {gameName(game, condition)}
           {roomTitle ? ` · ${roomTitle}` : ''}
         </span>
         <h1 className="display results-title">{headline}</h1>
@@ -170,15 +171,15 @@ export function Results({
       <div className="row results-actions">
         {mode === 'session' && game === 'lane-runner' && (
           <button className="btn green big" onClick={() => navigate('/play/escape-room?mode=session')}>
-            Next: Escape Room →
+            Next: {gameName('escape-room', condition)} →
           </button>
         )}
         {mode === 'session' && game === 'escape-room' && (
           <>
             <button className="btn green big" onClick={() => navigate('/play/fruit-slice?mode=session')}>
-              Next: Fruit Slice →
+              Next: {gameName('fruit-slice', condition)} →
             </button>
-            <span className="muted small-note">Fruit Slice mixes this room's ideas with older ones.</span>
+            <span className="muted small-note">It mixes these ideas with older ones.</span>
           </>
         )}
         {mode === 'session' && game === 'fruit-slice' && (

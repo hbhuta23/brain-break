@@ -28,6 +28,10 @@ provider, paste your key, and an AI model writes a deck for all three games,
 the pretest and the Exit Run. See [docs/UPLOAD.md](docs/UPLOAD.md). Decks can be shared as a link (the deck
 travels inside the link's `#fragment`, so nothing is uploaded) or as a file.
 
+**Study conditions.** The evaluation compares the games with the same
+quizzing as plain cards. Both are built: `/welcome?condition=plain`,
+`?condition=arcade` or `?condition=random`. See [docs/DATA.md](docs/DATA.md).
+
 All art and sound is original: procedural canvas/SVG art and synthesized
 Web Audio. No accounts. Progress is saved in the browser.
 

@@ -18,6 +18,7 @@ These columns map onto the evaluation plan in the proposal (practice, learning, 
 | Column | Meaning |
 |---|---|
 | `learnerId` | Random id made on this browser. Not tied to any identity. |
+| `condition` | `arcade` (the games) or `plain` (the same questions as plain cards). See "Running the study" below. |
 | `deckId`, `exportedAt`, `examDate` | Which deck, when exported, the quiz date they entered |
 | `firstDay`, `lastDay` | Day numbers of the first and last day with a game answer |
 | `daysActive` | Distinct days with at least one game answer. **The "came back on more days" measure.** |
@@ -44,6 +45,7 @@ These columns map onto the evaluation plan in the proposal (practice, learning, 
 |---|---|
 | `ts`, `iso`, `day` | Timestamp (ms), ISO time, app day number (includes any demo "Skip a day" offset) |
 | `deckId`, `sessionId` | Deck, and the run the event belongs to |
+| `condition` | `arcade` or `plain` when the event happened |
 | `type` | `answer`, `session-start`, `session-end`, `hint`, `lock-attempt`, `reflection`, `exit-complete`, `share`, `feedback-viewed`, `setting-change`, `day-skip`, `onboarding-complete`, `pretest-complete` |
 | `game` | `lane-runner`, `fruit-slice`, `escape-room`, `pretest`, `practice`, `exit-run` |
 | `cardId`, `concept`, `kind`, `bloom` | The question, its concept, its kind (`recall`, `scenario`, `slice`, `order`, `explain`) and Bloom level |
@@ -58,6 +60,13 @@ These columns map onto the evaluation plan in the proposal (practice, learning, 
 | `room` | Escape Room: which room |
 | `attempted`, `durationMs`, `reason`, `mode` | `session-end` only: answers in the run, length, `complete`/`quit`, and `session`/`free`/`practice` |
 | `detail` | JSON for app events (e.g. hint level, Exit Run totals, reflection text) |
+
+## Running the study (Arcade vs. Plain)
+
+Both conditions from the evaluation plan are built. **Plain** uses the same deck, schedule, pretest, feedback cards, confidence ratings, hints, written explanations, recap and Exit Run. Only the game layer is gone: review questions are cards, room locks are a sequence of cards (hint 1 shows the notes instead of pointing at an object in a room), and Fruit Slice items become "Is this an example of …? Yes / No". Answers keep the same `game` ids in both conditions (`lane-runner` = review, `escape-room` = new material, `fruit-slice` = mixed practice), so the two groups' logs line up column for column.
+
+- Study links: `https://brain-break-game.vercel.app/welcome?condition=random` (fair coin, assigned once), or `?condition=plain` / `?condition=arcade` to assign from a randomization list.
+- The condition is recorded on every event and in the summary row. Changing it later (Settings → Demo tools) is logged as a `setting-change`.
 
 ## Notes for the evaluation
 

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { EscapeRoomThumb, FruitSliceThumb, LaneRunnerThumb } from '../components/Thumbs';
+import { EscapeRoomThumb, FruitSliceThumb, LaneRunnerThumb, PlainThumb } from '../components/Thumbs';
+import { gameName, useCondition } from '../lib/condition';
 import { formatDay, isoToDay, relativeDay } from '../engine/clock';
 import { nextRoom, queueSummary } from '../engine/scheduler';
 import { EXIT_AFTER_SESSIONS, activeDays, escapedRooms, exitStatus, scheduleContext, todayPlan, useDeckIndex, useMastery } from '../lib/hooks';
@@ -25,6 +26,8 @@ export function Hub() {
   const startDay = useApp((s) => s.startDay) ?? today;
   const freePlayUnlocked = useApp((s) => s.freePlayUnlocked);
   const exitDemo = useApp((s) => s.exitUnlocked);
+  const condition = useCondition();
+  const plain = condition === 'plain';
   const pretestDone = useApp((s) => !!s.deckProgress().pretest);
   const mastery = useMastery(index);
 
@@ -49,8 +52,8 @@ export function Hub() {
       key: 'lane-runner',
       n: 1,
       title: 'Warm-up',
-      game: 'Lane Runner',
-      art: <LaneRunnerThumb />,
+      game: gameName('lane-runner', condition),
+      art: plain ? <PlainThumb n={1} /> : <LaneRunnerThumb />,
       meta: `${queue.dueRunner} due · ${queue.newRunner} new`,
       done: plan.runnerDone,
       next: plan.next === 'lane-runner',
@@ -59,9 +62,9 @@ export function Hub() {
     {
       key: 'escape-room',
       n: 2,
-      title: room && escaped.has(room.id) ? 'Revisit a room' : 'New room',
-      game: 'Escape Room',
-      art: <EscapeRoomThumb />,
+      title: plain ? 'New material' : room && escaped.has(room.id) ? 'Revisit a room' : 'New room',
+      game: gameName('escape-room', condition),
+      art: plain ? <PlainThumb n={2} /> : <EscapeRoomThumb />,
       meta: plan.roomDone ? (index.deck.rooms.find((r) => r.id === plan.roomToday)?.title ?? 'Escaped') : (room?.title ?? 'No rooms'),
       done: plan.roomDone,
       next: plan.next === 'escape-room',
@@ -71,8 +74,8 @@ export function Hub() {
       key: 'fruit-slice',
       n: 3,
       title: 'Mix it up',
-      game: 'Fruit Slice',
-      art: <FruitSliceThumb />,
+      game: gameName('fruit-slice', condition),
+      art: plain ? <PlainThumb n={3} /> : <FruitSliceThumb />,
       meta: `${queue.dueSlice} due · ${queue.newSlice} new`,
       done: plan.sliceDone,
       next: plan.next === 'fruit-slice',
@@ -140,7 +143,7 @@ export function Hub() {
             {plan.next ? (
               <>
                 <button className="btn green big" onClick={() => navigate(`/play/${plan.next}?mode=session`)}>
-                  {plan.next === 'lane-runner' ? 'Start warm-up' : plan.next === 'escape-room' ? `Continue: ${room?.title ?? 'Escape Room'}` : 'Continue: Fruit Slice'}
+                  {plan.next === 'lane-runner' ? 'Start warm-up' : plan.next === 'escape-room' ? `Continue: ${plain ? gameName('escape-room', condition) : (room?.title ?? 'Escape Room')}` : `Continue: ${gameName('fruit-slice', condition)}`}
                 </button>
                 <span className="muted">About 10–15 minutes</span>
               </>
@@ -225,8 +228,8 @@ export function Hub() {
 
       <section className="arcade">
         <div className="row">
-          <h2 className="display arcade-h">Arcade</h2>
-          <span className="muted">Free play: any game, any time.</span>
+          <h2 className="display arcade-h">{plain ? 'Extra practice' : 'Arcade'}</h2>
+          <span className="muted">{plain ? 'Free practice: any set, any time.' : 'Free play: any game, any time.'}</span>
         </div>
         {!freePlay && (
           <p className="arcade-lock">
@@ -235,9 +238,15 @@ export function Hub() {
           </p>
         )}
         <div className={`carts ${freePlay ? '' : 'carts-locked'}`}>
-          <Cart title="Lane Runner" blurb="Quick recall at speed" art={<LaneRunnerThumb />} to="/play/lane-runner?mode=free" enabled={freePlay} />
-          <Cart title="Fruit Slice" blurb="Tell look-alike ideas apart" art={<FruitSliceThumb />} to="/play/fruit-slice?mode=free" enabled={freePlay} />
-          <Cart title="Escape Room" blurb={`Apply ideas to escape · ${escaped.size}/${index.deck.rooms.length} rooms escaped`} art={<EscapeRoomThumb />} to="/play/escape-room?mode=free" enabled={freePlay} />
+          <Cart title={gameName('lane-runner', condition)} blurb="Quick recall" art={plain ? <PlainThumb n={1} /> : <LaneRunnerThumb />} to="/play/lane-runner?mode=free" enabled={freePlay} />
+          <Cart title={gameName('fruit-slice', condition)} blurb="Tell look-alike ideas apart" art={plain ? <PlainThumb n={3} /> : <FruitSliceThumb />} to="/play/fruit-slice?mode=free" enabled={freePlay} />
+          <Cart
+            title={gameName('escape-room', condition)}
+            blurb={plain ? 'Apply ideas, then explain one' : `Apply ideas to escape · ${escaped.size}/${index.deck.rooms.length} rooms escaped`}
+            art={plain ? <PlainThumb n={2} /> : <EscapeRoomThumb />}
+            to="/play/escape-room?mode=free"
+            enabled={freePlay}
+          />
         </div>
       </section>
     </div>
