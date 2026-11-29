@@ -67,6 +67,8 @@ const RawBase = z.object({
   pretest: z.boolean().optional().default(false),
   /** Written but not yet reviewed by the deck author. The validator lists these. */
   draft: z.boolean().optional(),
+  /** The learner flagged it as wrong (upload mode). Flagged questions are left out of every game. */
+  flagged: z.boolean().optional(),
   passage: id,
   prompt: text('prompt'),
   explanation: text('explanation'),
@@ -127,6 +129,10 @@ export const RawDeckSchema = z
     source: z.string().optional(),
     /** True for development samples. The app shows a banner when set. */
     placeholder: z.boolean().optional(),
+    /** Made by an AI model from the learner's notes (upload mode). */
+    generated: z.boolean().optional(),
+    /** Generated decks: passages that couldn't be found word for word in the notes. */
+    unverified: z.array(z.string()).optional(),
     soloRubric: z.array(SoloLevel).optional().default([]),
     /** Escape Rooms. Leave out for one room per topic. */
     rooms: z.array(RawRoom).optional(),
@@ -285,6 +291,7 @@ export interface Deck {
   description?: string;
   author?: string;
   placeholder?: boolean;
+  generated?: boolean;
   soloRubric: { level: string; score: number; description: string }[];
   topics: Topic[];
   rooms: Room[];
@@ -320,7 +327,7 @@ export function normalizeDeck(raw: RawDeck): Deck {
   );
 
   const sortSets: SortSet[] = [];
-  const questions: Question[] = raw.questions.flatMap((q): Question[] => {
+  const questions: Question[] = raw.questions.filter((q) => !q.flagged).flatMap((q): Question[] => {
     const base = {
       id: q.id,
       concept: q.concept,
@@ -372,6 +379,7 @@ export function normalizeDeck(raw: RawDeck): Deck {
     description: raw.description ?? raw.source,
     author: raw.author,
     placeholder: raw.placeholder,
+    generated: raw.generated,
     soloRubric: raw.soloRubric,
     topics: raw.topics.map((t) => ({ id: t.id, title: t.title })),
     rooms: (raw.rooms ?? raw.topics.map((t): z.infer<typeof RawRoom> => ({ id: t.id, title: t.title, topics: [t.id] }))).map(

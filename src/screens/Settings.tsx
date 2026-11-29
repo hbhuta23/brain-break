@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { decks } from '../content/decks';
+import { allDecks } from '../content/decks';
 import { dayToIso, formatDay } from '../engine/clock';
 import { eventsToCsv } from '../engine/events';
 import { getDeck } from '../content/decks';
 import { learnerSummary, summaryToCsv } from '../lib/summary';
+import { forgetKeys } from '../upload/keys';
 import { useApp, type Settings as S } from '../store/useApp';
 import './settings.css';
 
@@ -35,6 +36,7 @@ export function Settings() {
   const navigate = useNavigate();
   const s = useApp();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [keysGone, setKeysGone] = useState(false);
   const answers = s.events.filter((e) => e.type === 'answer').length;
   const sessions = s.events.filter((e) => e.type === 'session-end').length;
   const set = (patch: Partial<S>) => s.updateSettings(patch);
@@ -91,7 +93,7 @@ export function Settings() {
             <p className="muted">Progress is kept separately for each deck.</p>
           </div>
           <select className="set-select" value={s.deckId ?? ''} onChange={(e) => s.setDeck(e.target.value)} aria-label="Deck">
-            {decks.map((d) => (
+            {allDecks().map((d) => (
               <option key={d.id} value={d.id}>
                 {d.title}
               </option>
@@ -181,6 +183,9 @@ export function Settings() {
           >
             Export JSON
           </button>
+          <button className="btn small ghost" onClick={() => { forgetKeys(); setKeysGone(true); }}>
+            {keysGone ? 'AI keys forgotten' : 'Forget saved AI keys'}
+          </button>
           <span className="spacer" />
           {confirmDelete ? (
             <>
@@ -188,6 +193,7 @@ export function Settings() {
               <button
                 className="btn small red"
                 onClick={() => {
+                  forgetKeys();
                   s.resetAll();
                   navigate('/welcome');
                 }}

@@ -10,10 +10,13 @@ import type { ScheduleContext } from '../engine/scheduler';
 
 export function useDeckIndex(): DeckIndex | null {
   const deckId = useApp((s) => s.deckId);
+  // A user deck's JSON changes when a question is flagged; re-index then.
+  const userRaw = useApp((s) => (deckId ? s.userDecks[deckId] : undefined));
   return useMemo(() => {
     const deck = getDeck(deckId);
     return deck ? indexDeck(deck) : null;
-  }, [deckId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deckId, userRaw]);
 }
 
 export function answersFor(events: LogEvent[], deckId: string | null): AnswerEvent[] {

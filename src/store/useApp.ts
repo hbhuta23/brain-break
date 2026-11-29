@@ -8,6 +8,7 @@ import { kindOf, type AnswerEvent, type AppEvent, type LogEvent, type SessionEve
 import { placeFromPretest, review, type CardState, type GameId } from '../engine/leitner';
 import type { ConceptMiss } from '../engine/scheduler';
 import type { Question } from '../content/schema';
+import { setUserDeckSource } from '../content/decks';
 
 export interface Settings {
   /** 1 = default; scales all UI and in-game text. */
@@ -43,6 +44,8 @@ export interface AppState {
   exitUnlocked: boolean;
   /** Random id so exports from one learner can be linked in a study. Not tied to any identity. */
   learnerId: string;
+  /** Decks made from the learner's notes or imported, as raw deck JSON keyed by id. */
+  userDecks: Record<string, unknown>;
 
   // derived helpers
   today: () => number;
@@ -75,6 +78,10 @@ export interface AppState {
   markTutorial: (id: string) => void;
   setFreePlayUnlocked: (on: boolean) => void;
   setExitUnlocked: (on: boolean) => void;
+  saveUserDeck: (raw: { id: string } & Record<string, unknown>) => void;
+  deleteUserDeck: (id: string) => void;
+  /** Upload mode: flag (or un-flag) a question so it's left out of play. */
+  setFlag: (deckId: string, questionId: string, flagged: boolean) => void;
   skipDay: () => void;
   resetDemoClock: () => void;
   resetAll: () => void;
@@ -103,6 +110,7 @@ const initial = () => ({
   startDay: null as number | null,
   freePlayUnlocked: false,
   exitUnlocked: false,
+  userDecks: {} as Record<string, unknown>,
   learnerId: 'L-' + Math.random().toString(36).slice(2, 8).toUpperCase(),
 });
 
@@ -214,6 +222,23 @@ export const useApp = create<AppState>()(
         logApp: (type, detail) => set((s) => ({ events: [...s.events, { ...base(), sessionId: 'app', type, detail }] })),
         setFreePlayUnlocked: (freePlayUnlocked) => set({ freePlayUnlocked }),
         setExitUnlocked: (exitUnlocked) => set({ exitUnlocked }),
+        saveUserDeck: (raw) => set((s) => ({ userDecks: { ...s.userDecks, [raw.id]: raw } })),
+        deleteUserDeck: (id) =>
+          set((s) => {
+            const userDecks = { ...s.userDecks };
+            delete userDecks[id];
+            const progress = { ...s.progress };
+            delete progress[id];
+            return { userDecks, progress, deckId: s.deckId === id ? null : s.deckId };
+          }),
+        setFlag: (deckId, questionId, flagged) =>
+          set((s) => {
+            const raw = s.userDecks[deckId] as { questions?: { id: string }[] } | undefined;
+            if (!raw?.questions) return {};
+            // A new object, so the parsed-deck cache and every memo see the change.
+            const questions = raw.questions.map((q) => (q.id === questionId ? { ...q, flagged } : q));
+            return { userDecks: { ...s.userDecks, [deckId]: { ...raw, questions } } };
+          }),
         markTutorial: (id) => set((s) => ({ seenTutorials: s.seenTutorials.includes(id) ? s.seenTutorials : [...s.seenTutorials, id] })),
 
         skipDay: () => {
@@ -241,6 +266,7 @@ export const useApp = create<AppState>()(
         freePlayUnlocked: s.freePlayUnlocked,
         exitUnlocked: s.exitUnlocked,
         learnerId: s.learnerId,
+        userDecks: s.userDecks,
       }),
     },
   ),
@@ -252,3 +278,6 @@ export function useDeckAnswers(): AnswerEvent[] {
   const deckId = useApp((s) => s.deckId);
   return events.filter((e): e is AnswerEvent => e.type === 'answer' && e.deckId === deckId);
 }
+
+// The deck registry reads the learner's own decks straight from the store.
+setUserDeckSource(() => useApp.getState().userDecks);

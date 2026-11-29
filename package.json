@@ -14,6 +14,7 @@
     "validate-deck": "vitest run src/content --reporter=verbose"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@fontsource/bungee": "^5.3.0",
     "@fontsource/rubik": "^5.3.0",
     "phaser": "^4.2.1",

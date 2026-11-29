@@ -23,6 +23,7 @@ export function Layout() {
             Today
           </NavLink>
           <NavLink to="/mastery">Mastery</NavLink>
+          <NavLink to="/decks">Decks</NavLink>
           <NavLink to="/settings">Settings</NavLink>
         </nav>
         <div className="spacer" />
@@ -36,6 +37,12 @@ export function Layout() {
           </button>
         </div>
       </header>
+      {deck?.generated && (
+        <div className="placeholder-banner" role="note">
+          <strong>Made with AI from your notes.</strong> Every question shows the passage it came from.{' '}
+          <Link to={`/decks/${encodeURIComponent(deck.id)}`}>Review or flag questions</Link>
+        </div>
+      )}
       {deck?.placeholder && (
         <div className="placeholder-banner" role="note">
           <strong>Sample deck.</strong> These questions are placeholders while the real Module 1 deck is being written.

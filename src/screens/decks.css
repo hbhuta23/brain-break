@@ -1,0 +1,154 @@
+.decks-title {
+  font-size: clamp(1.9rem, 5vw, 2.6rem);
+}
+.decks-h {
+  font-size: 1.25rem;
+}
+.decks p {
+  margin: 0;
+}
+.decks-error {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border: 2px solid var(--red);
+  border-radius: 12px;
+  background: rgba(255, 89, 100, 0.1);
+  white-space: pre-wrap;
+}
+.warn {
+  color: var(--yellow);
+}
+.deck-list {
+  display: grid;
+  gap: 1rem;
+}
+.deck-card {
+  display: grid;
+  gap: 0.6rem;
+}
+.deck-card.current {
+  border-color: var(--green);
+}
+.deck-name {
+  font-size: 1.15rem;
+}
+.deck-meta {
+  font-weight: 700;
+}
+.deck-status {
+  font-size: 0.9rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.35rem;
+}
+.field-k {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.field-k a {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 500;
+}
+.field-input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.65rem 0.8rem;
+  border: 2.5px solid #000;
+  border-radius: 12px;
+  background: #11131b;
+  color: var(--text);
+  font: inherit;
+}
+.notes-input {
+  resize: vertical;
+  min-height: 12rem;
+  line-height: 1.5;
+}
+.key-row {
+  flex-wrap: nowrap;
+}
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+@media (max-width: 640px) {
+  .grid2 {
+    grid-template-columns: 1fr;
+  }
+}
+.check {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  cursor: pointer;
+}
+.check input {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: 0.15rem;
+  accent-color: var(--green);
+}
+.privacy {
+  padding: 0.7rem 0.9rem;
+  border: 2px dashed var(--blue);
+  border-radius: 12px;
+  font-size: 0.92rem;
+}
+
+.rq {
+  display: grid;
+  gap: 0.6rem;
+}
+.rq.flagged {
+  opacity: 0.72;
+  border-color: var(--yellow);
+}
+.rq-prompt {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.rq-opts {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.25rem;
+}
+ul.rq-opts {
+  list-style: none;
+  padding-left: 0;
+}
+.rq-opts .right {
+  color: var(--green);
+  font-weight: 700;
+}
+.rq-source {
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  border-left: 5px solid var(--green);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+}
+.rq-source.bad {
+  border-left-color: var(--yellow);
+}
+.rq-badge {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--green);
+}
+.rq-source.bad .rq-badge {
+  color: var(--yellow);
+}
+.yellow-btn {
+  --c: var(--yellow);
+  --c-dk: var(--yellow-dk);
+}

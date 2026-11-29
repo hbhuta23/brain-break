@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Logo } from '../components/Logo';
 import { EscapeRoomThumb, FruitSliceThumb, LaneRunnerThumb } from '../components/Thumbs';
-import { decks } from '../content/decks';
+import { allDecks } from '../content/decks';
 import { dayToIso } from '../engine/clock';
 import { useApp } from '../store/useApp';
 import './onboarding.css';
@@ -212,7 +212,7 @@ function Setup() {
   const navigate = useNavigate();
   const completeOnboarding = useApp((s) => s.completeOnboarding);
   const today = useApp((s) => s.today());
-  const [deckId, setDeckId] = useState(decks[0]?.id ?? '');
+  const [deckId, setDeckId] = useState(useApp.getState().deckId ?? allDecks()[0]?.id ?? '');
   const [noDate, setNoDate] = useState(false);
   const [date, setDate] = useState(dayToIso(today + 7));
 
@@ -225,7 +225,7 @@ function Setup() {
 
       <fieldset className="ob-decks">
         <legend>Deck</legend>
-        {decks.map((d) => (
+        {allDecks().map((d) => (
           <label key={d.id} className={`ob-deck ${deckId === d.id ? 'on' : ''}`}>
             <input type="radio" name="deck" value={d.id} checked={deckId === d.id} onChange={() => setDeckId(d.id)} />
             <span className="ob-deck-title">
