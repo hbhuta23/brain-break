@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Logo } from '../components/Logo';
 import { EscapeRoomThumb, FruitSliceThumb, LaneRunnerThumb, PlainThumb } from '../components/Thumbs';
@@ -7,6 +7,9 @@ import { allDecks } from '../content/decks';
 import { dayToIso } from '../engine/clock';
 import { useApp } from '../store/useApp';
 import './onboarding.css';
+
+// The deck builder carries the AI provider SDKs; only load it if someone asks for it.
+const DeckBuilder = lazy(() => import('./Decks').then((m) => ({ default: m.DeckBuilder })));
 
 const STEPS = ['hello', 'predict', 'how', 'tracking', 'setup'] as const;
 type Step = (typeof STEPS)[number];
@@ -259,6 +262,9 @@ function Setup() {
   const [deckId, setDeckId] = useState(useApp.getState().deckId ?? allDecks()[0]?.id ?? '');
   const [noDate, setNoDate] = useState(false);
   const [date, setDate] = useState(dayToIso(today + 7));
+  const [building, setBuilding] = useState(false);
+  const [made, setMade] = useState(false);
+  useApp((s) => s.userDecks); // re-render the deck list when a new deck is made
 
   const ok = deckId && (noDate || date >= dayToIso(today));
 
@@ -282,6 +288,48 @@ function Setup() {
           </label>
         ))}
       </fieldset>
+
+      <section className="ob-own" aria-labelledby="ob-own-h">
+        {made && (
+          <p className="ob-own-done" role="status">
+            ✓ Your deck is ready and selected above. Each question shows the passage from your notes it came from, and you can review or flag
+            them any time under <b>Decks</b>.
+          </p>
+        )}
+        {!building ? (
+          <div className="row">
+            <div className="ob-own-text">
+              <strong id="ob-own-h">Studying something else?</strong>
+              <p className="muted">
+                Upload or paste your own notes and add your own AI key (Claude, OpenAI, Gemini and others). Brain Break builds a deck for the same
+                games, pretest and Exit Run. The Module 1 deck needs no key.
+              </p>
+            </div>
+            <button className="btn ghost small" onClick={() => setBuilding(true)}>
+              Use my own notes
+            </button>
+          </div>
+        ) : (
+          <div className="stack">
+            <div className="row">
+              <strong id="ob-own-h">Build a deck from your notes</strong>
+              <span className="spacer" />
+              <button className="linkish" onClick={() => setBuilding(false)}>
+                Cancel
+              </button>
+            </div>
+            <Suspense fallback={<p className="muted">Loading…</p>}>
+              <DeckBuilder
+                onCreated={(id) => {
+                  setDeckId(id);
+                  setBuilding(false);
+                  setMade(true);
+                }}
+              />
+            </Suspense>
+          </div>
+        )}
+      </section>
 
       <fieldset className="ob-date">
         <legend>Next quiz or exam</legend>

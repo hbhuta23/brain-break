@@ -167,8 +167,11 @@ export function Decks() {
 
 // ---------------------------------------------------------------- make a deck
 
-export function NewDeck() {
-  const navigate = useNavigate();
+/**
+ * The deck builder: notes in, deck out. Used on the Decks page and inline in
+ * onboarding ("Studying something else?").
+ */
+export function DeckBuilder({ onCreated }: { onCreated: (deckId: string) => void }) {
   const saveUserDeck = useApp((s) => s.saveUserDeck);
   const [title, setTitle] = useState('');
   const [notes, setNotes] = useState('');
@@ -237,7 +240,7 @@ export function NewDeck() {
     try {
       const { deck } = await generateDeck({ title: title.trim(), notes, call: call(ctrl.signal), onStage: setBusy });
       saveUserDeck(deck as unknown as { id: string } & Record<string, unknown>);
-      navigate(`/decks/${encodeURIComponent(deck.id)}?new=1`);
+      onCreated(deck.id);
     } catch (e) {
       if ((e as Error).name === 'AbortError' || ctrl.signal.aborted) setError('Stopped.');
       else setError((e as Error).message);
@@ -248,16 +251,7 @@ export function NewDeck() {
   };
 
   return (
-    <div className="page decks stack">
-      <Link to="/decks" className="linkish">
-        ← Decks
-      </Link>
-      <h1 className="display decks-title">Make a deck from your notes</h1>
-      <p className="muted">
-        Paste a lecture's notes or a chapter. An AI model of your choice writes questions for all three games, the pretest and the Exit Run. Every
-        question shows the exact passage it came from, and you can flag any that look wrong before you play.
-      </p>
-
+    <div className="decks stack deck-builder">
       <section className="panel stack">
         <label className="field">
           <span className="field-k">Deck name</span>
@@ -376,6 +370,23 @@ export function NewDeck() {
         )}
         {busy && <span className="muted">This can take a minute or two for long notes.</span>}
       </div>
+    </div>
+  );
+}
+
+export function NewDeck() {
+  const navigate = useNavigate();
+  return (
+    <div className="page decks stack">
+      <Link to="/decks" className="linkish">
+        ← Decks
+      </Link>
+      <h1 className="display decks-title">Make a deck from your notes</h1>
+      <p className="muted">
+        Paste a lecture's notes or a chapter. An AI model of your choice writes questions for all three games, the pretest and the Exit Run. Every
+        question shows the exact passage it came from, and you can flag any that look wrong before you play.
+      </p>
+      <DeckBuilder onCreated={(id) => navigate(`/decks/${encodeURIComponent(id)}?new=1`)} />
     </div>
   );
 }
