@@ -297,18 +297,19 @@ function Setup() {
           </p>
         )}
         {!building ? (
-          <div className="row">
-            <div className="ob-own-text">
+          // The whole box is one button, so clicking anywhere on it opens the builder.
+          <button type="button" className="ob-own-open" onClick={() => setBuilding(true)}>
+            <span className="ob-own-text">
               <strong id="ob-own-h">Studying something else?</strong>
-              <p className="muted">
+              <span className="muted">
                 Upload or paste your own notes and add your own AI key (Claude, OpenAI, Gemini and others). Brain Break builds a deck for the same
                 games, pretest and Exit Run. The Module 1 deck needs no key.
-              </p>
-            </div>
-            <button className="btn ghost small" onClick={() => setBuilding(true)}>
-              Use my own notes
-            </button>
-          </div>
+              </span>
+            </span>
+            <span className="btn ghost small" aria-hidden="true">
+              Use my own notes →
+            </span>
+          </button>
         ) : (
           <div className="stack">
             <div className="row">

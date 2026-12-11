@@ -323,3 +323,27 @@
   border: 2px solid var(--green);
   background: rgba(68, 208, 123, 0.1);
 }
+
+.ob-own-open {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ob-own-open .ob-own-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.ob-own:has(.ob-own-open):hover {
+  border-color: var(--yellow);
+  background: rgba(255, 210, 63, 0.05);
+}
